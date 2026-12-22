@@ -84,8 +84,8 @@ const unitName=i=>i===MIX?'실록 종합 한 판':UNITS[i].name;
 function render(){
  $('#fire').innerHTML=FIRE+`<span aria-label="연속 ${streakNow()}일">${streakNow()}일</span>`;
  $('#purse').innerHTML=COIN+`<span aria-label="상평통보 ${S.coin}닢">${S.coin.toLocaleString()}닢</span>`;
- for(const v of['path','rhythm','log','shop'])$('#n-'+v).setAttribute('aria-current',v===view);
- $('#main').innerHTML={path:vPath,rhythm:RHYTHM.view,log:vLog,shop:vShop}[view]();if(view==='rhythm')RHYTHM.paint();
+ for(const v of['rank','time','path','log','shop'])$('#n-'+v).setAttribute('aria-current',v===view);
+ $('#main').innerHTML={rank:RHYTHM.board,time:vTime,path:vPath,log:vLog,shop:vShop}[view]();if(view==='path')RHYTHM.paint();
 }
 function vPath(){
  const g=growNow(),lv=rank(g),l=lv.i,n=nextUnit(),done=S.days[day()]||0,fin=isDone(),{used,lost}=missed(),full=g>=cap(S.begin);
@@ -93,11 +93,14 @@ function vPath(){
  const tell=fin?'100일 프로젝트를 완주했어요!':done?(full?'오늘 오를 만큼 다 올랐어요. 내일 또 만나요!':`다음 단계까지 ${STEP-g%STEP}닢`):lost?`${lost}일 빠져서 ${rank(S.grow).n>lv.n?`${rank(S.grow).n-lv.n}단계 내려갔어요`:'연속 기록이 끊겼어요'}. 다시 올라가 봐요!`:used?'빠진 날은 부적이 지켜 주었어요. 오늘도 한 판!':S.last?`오늘 빠지면 ${DROP}단계 내려가요`:'하루 한 판이면 한 단계씩 올라가요';
  return `<div class="hero">${SCENE}${hero(l,S.wear,'me')}<div class="call"><small>100일 프로젝트 ${Math.min(DAYS,dayNo(S.begin))}일째</small><h2>나는 ${lv.name}!</h2><div class="bar"><i style="width:${pc}%"></i></div>
  <small class="${lost&&!done&&!fin?'warn':''}">${tell}</small>
- <button class="go" data-unit="${n}">${done?'5분 더 풀기':'오늘의 5분 시작'}</button></div></div>
+ <div class="two-go"><button class="go" data-unit="${n}">${done?'5분 더 풀기':'오늘의 5분'}</button><button class="sub" id="to-rhythm">리듬 모드</button></div></div></div>
  <div class="ranks"><ol class="wrap">${RANKS.map((r,i)=>`<li class="${i<=l?'on':''} ${i===l?'now':''}">${hero(i)}<b>${r.n}</b><small>1~${r.steps}단계</small></li>`).join('')}</ol><div class="wrap"><div class="road" role="img" aria-label="100단계 중 ${lv.n}단계">${RANKS.map((r,i)=>`<div style="flex:${r.steps}"><i style="width:${i<l?100:i>l?0:lv.k/r.steps*100}%"></i></div>`).join('')}</div><p class="row"><span>100단계 중 <b>${lv.n}단계</b></span>${fin?'<button class="sub" id="anew">새 100일 시작하기</button>':`<span>엽전 ${STEP}닢마다 한 단계</span>`}</p></div></div>
  <section class="wrap"><h2>실록 배움길</h2><p class="soft">한 판은 5분, 최대 ${ROUND}문제예요. 80% 이상 맞히면 별을 하나 받아요.</p>
  <div class="path">${[...UNITS,{name:unitName(MIX),kings:'모든 시대',years:'1392~1863',icon:'mix'}].map((u,i)=>`<button class="unit ${i===n?'next':''}" data-unit="${i}">${icon(u.icon)}<div><h3>${u.name}${i===n?'<em>다음 차례</em>':''}</h3><span>${u.kings}</span><span>${u.years}년</span>${starRow(S.stars[i]||0)}</div></button>`).join('')}</div>
- <p class="soft" style="margin-top:20px"><small>신분 오르기는 놀이예요. 실제 조선에서는 태어난 집안에 따라 신분이 정해져 바꾸기가 아주 어려웠어요.</small></p></section>`;
+ <p class="soft" style="margin-top:20px"><small>신분 오르기는 놀이예요. 실제 조선에서는 태어난 집안에 따라 신분이 정해져 바꾸기가 아주 어려웠어요.</small></p></section>${RHYTHM.view()}`;
+}
+function vTime(){
+ return `<section class="wrap"><h2>조선 연표</h2><p class="soft" style="margin-bottom:18px">퀴즈에 나오는 큰 사건을 일어난 순서대로 모았어요.</p>${UNITS.map((u,i)=>`<div class="era"><div class="who">${icon(u.icon)}<div><h3>${u.name}</h3><small class="soft">${u.kings}<br>${u.years}년</small></div></div><ol>${TIMELINE[i].map(([y,t])=>`<li><b>${y}년</b><span>${t}</span></li>`).join('')}</ol><button class="sub" data-unit="${i}">이 시대 문제 풀기</button></div>`).join('')}</section>`;
 }
 const wrongs=()=>ALL.filter(i=>S.seen[i]?.[2]);
 const answer=q=>q[1]==='c'?q[3]:q[1]==='o'?(q[3]?'O':'X'):q[1]==='s'?q[3].join(' → '):q[3].map(p=>p.join(' – ')).join(', ');
@@ -194,6 +197,7 @@ function close(){clearInterval(tick);R=null;$('#play').hidden=true;$('#play').in
 /* ---------- 누르기와 자판 ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(b.id.startsWith('n-')){view=b.id.slice(2);month=0;render();scrollTo(0,0)}
+ else if(b.id==='to-rhythm')$('#rhythm-home').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
  else if(d.unit)start(d.unit==='wrong'?'wrong':+d.unit);
  else if(d.c||d.s||d.m)tap(b);
  else if(b.id==='check')checkOrder();
@@ -213,7 +217,7 @@ document.addEventListener('keydown',e=>{if(!R||$('#quit').open||e.repeat||e.ctrl
  else if(/^[oxOX]$/.test(e.key)&&cur.q[1]==='o')tap(document.querySelector(`[data-c="${/o/i.test(e.key)?0:1}"]`));
  else if(e.key==='Escape')$('#quit').showModal()});
 const hot=window.claude?.hot;
-function boot(d){render();if(d?.R?.queue?.every(Q)){R=d.R;if(R.state==='fb')R.at++;R.at>=R.queue.length?finish():open()}else if(d?.view){view=d.view;render()}connect()}
+function boot(d){render();if(d?.R?.queue?.every(Q)){R=d.R;if(R.state==='fb')R.at++;R.at>=R.queue.length?finish():open()}else if(['rank','time','log','shop'].includes(d?.view)){view=d.view;render()}connect()}
 hot?.snapshot?.(()=>({R,view}));
 hot?.ready?hot.ready(boot):boot(hot?.data);
 }
