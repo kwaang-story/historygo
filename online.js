@@ -1,6 +1,6 @@
 // 반 코드 랭킹(선택 기능). RANK_SERVER가 비어 있으면 아무 데도 접속하지 않는다.
 const ONLINE=(()=>{
-const KEY='sillok-class-v1', on=/^https?:\/\//.test(RANK_SERVER), $=s=>document.querySelector(s);
+const KEY=PROFILES.key('sillok-class-v1'), on=/^https?:\/\//.test(RANK_SERVER), $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const SAY={no_class:'그런 반 코드가 없어요. 다시 확인해 주세요.',too_many:'잠시 뒤에 다시 해 주세요.',class_full:'이 반은 자리가 가득 찼어요.',not_owner:'반을 만든 기기에서만 지울 수 있어요.'};
 let C;{let o={};try{o=JSON.parse(localStorage.getItem(KEY))||{}}catch{}

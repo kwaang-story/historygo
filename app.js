@@ -1,5 +1,16 @@
 {
-const $=s=>document.querySelector(s), ROUND=15, SECONDS=300, KEY='sillok-quiz-v1', STEP=50, DAYS=100, DROP=5; // 엽전 50닢 = 1단계, 100단계, 하루 빠지면 5단계 하락
+const $=s=>document.querySelector(s), ROUND=15, SECONDS=300, KEY=PROFILES.key('sillok-quiz-v1');
+const STEP=50, DROP=1, ROUND_REWARD=10, DAILY_REWARD=40, WEEK_REWARD=50;
+const DAYS=RANKS.reduce((sum,r)=>sum+r.steps,0);
+const DAILY_GROWTH=STEP*2, PIECES=6, PUZZLE_REWARD=100;
+const PUZZLES=[
+ {id:'jakhodo',name:'작호도',ext:'webp',width:412,height:575},
+ {id:'seodangdo',name:'서당도',ext:'webp',width:600,height:673},
+ {id:'ilwolobongdo',name:'일월오봉도',ext:'jpg',width:636,height:357},
+ {id:'inwangjesaekdo',name:'인왕제색도',ext:'jpeg',width:256,height:143}
+];
+const PLAYER_KEY=PROFILES.key('sillok-player-v1'), NAME_LIMIT=16, SPEED_LIMIT=10;
+const NAV={rank:RHYTHM.board,time:vTime,path:vPath,log:vLog,shop:vShop,puzzle:vPuzzle,speed:vSpeed};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const day=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -9,31 +20,77 @@ const ALL=UNITS.flatMap((u,i)=>u.q.map((_,j)=>i+'-'+j));
 const MIX=UNITS.length;
 
 const dayNo=b=>b?Math.max(1,dnum(day())-dnum(b)+1):1;
-const cap=b=>STEP*Math.min(DAYS,dayNo(b)); // 하루에 한 단계씩만 앞서 갈 수 있다
+const growthLeft=()=>DAILY_GROWTH-(S.growthDay===day()?S.dailyGrowth:0);
 
 /* ---------- 저장: 이 기기 + 계정(비공개) ---------- */
 const int=(v,max=1e9)=>Math.max(0,Math.min(max,Math.floor(Number(v))||0));
+function migrateGrowth(g){
+ // 예전과 같은 신분에서 시작하도록 각 신분 안에서의 진행 비율을 옮긴다.
+ let oldStart=0,start=0;
+ for(const [i,steps] of [5,30,20,30,15].entries()){
+  const end=oldStart+steps*STEP;
+  if(g<end)return start+Math.floor((g-oldStart)*RANKS[i].steps/steps);
+  oldStart=end;
+  start+=RANKS[i].steps*STEP;
+ }
+ return DAYS*STEP;
+}
 function clean(o){ // 저장된 값은 모양을 확인하고 쓴다
  o=o&&typeof o==='object'?o:{};
  const s={rev:int(o.rev),uid:typeof o.uid==='string'?o.uid:'',xp:int(o.xp),coin:int(o.coin),streak:int(o.streak),best:int(o.best),charm:int(o.charm,3),last:/^\d{4}-\d\d-\d\d$/.test(o.last)?o.last:'',mute:!!o.mute,days:{},seen:{},stars:{},own:[],wear:[]};
  for(const[k,v]of Object.entries(o.days||{}))if(/^\d{4}-\d\d-\d\d$/.test(k))s.days[k]=int(v);
- for(const[k,v]of Object.entries(o.seen||{}))if(Q(k)&&Array.isArray(v))s.seen[k]=[int(v[0]),int(v[1]),v[2]?1:0];
+ for(const[k,v]of Object.entries(o.seen||{}))if(ALL.includes(k)&&Array.isArray(v))s.seen[k]=[int(v[0]),int(v[1]),v[2]?1:0];
  for(let i=0;i<=MIX;i++)s.stars[i]=int(o.stars?.[i],3);
  for(const k of Object.keys(ITEMS)){if(o.own?.includes?.(k))s.own.push(k);if(o.wear?.includes?.(k)&&o.own?.includes?.(k))s.wear.push(k)}
- // 100일 프로젝트: begin 시작한 날, grow 신분을 올린 엽전. 예전 저장에는 없으므로 푼 판 수로 옮겨 준다
+ // begin은 시작일, grow는 신분 상승에 반영된 엽전이다.
  s.begin=/^\d{4}-\d\d-\d\d$/.test(o.begin)?o.begin:o.grow===undefined?Object.keys(s.days).sort()[0]||'':'';
- s.grow=o.grow===undefined?Math.min(s.begin?cap(s.begin):0,Math.max(s.coin,STEP*Object.values(s.days).reduce((a,b)=>a+b,0))):int(o.grow,STEP*DAYS);
+ const growth=o.grow===undefined
+  ?Math.min(s.begin?STEP*Math.min(100,dayNo(s.begin)):0,Math.max(s.coin,STEP*Object.values(s.days).reduce((a,b)=>a+b,0)))
+  :int(o.grow);
+ s.progressVersion=2;
+ s.grow=o.progressVersion===2?Math.min(growth,STEP*DAYS):migrateGrowth(growth);
+ s.promoted=Math.max(rank(s.grow).i,int(o.promoted,RANKS.length-1));
+ s.growthDay=typeof o.growthDay==='string'?o.growthDay:s.last;
+ s.dailyGrowth=o.dailyGrowth===undefined?Math.min(s.grow,STEP):int(o.dailyGrowth,DAILY_GROWTH);
+ s.puzzleStage=int(o.puzzleStage??Math.floor(s.grow/STEP),DAYS);
+ s.puzzles=Object.fromEntries(PUZZLES.map(({id})=>{
+  const p=o.puzzles?.[id];
+  const pieces=Array.isArray(p?.pieces)?[...new Set(p.pieces.filter(n=>Number.isInteger(n)&&n>=0&&n<PIECES))]:[];
+  return [id,{pieces,duplicate:!!p?.duplicate}];
+ }));
+ s.kings=Math.max(int(o.kings),Number(s.promoted===RANKS.length-1));
+ s.earned=int(o.earned??s.coin);
+ s.legacy=o.legacy===undefined?!!(s.rev||s.coin||s.last):!!o.legacy;
+ s.rewards=Array.isArray(o.rewards)?o.rewards.filter(e=>e&&typeof e.date==='string'&&typeof e.text==='string').map(e=>({date:e.date.slice(0,10),text:e.text.slice(0,500),coins:int(e.coins)})):[];
+ s.review={};
+ for(const [id,[,miss,pending]] of Object.entries(s.seen))if(miss){
+  const old=o.review?.[id];
+  s.review[id]={level:pending?0:int(old?.level??1,2),last:/^\d{4}-\d\d-\d\d$/.test(old?.last)?old.last:''};
+ }
  return s;
 }
 let S; try{S=clean(JSON.parse(localStorage.getItem(KEY)))}catch{S=clean()}
 let ref=null,ready=false,uid='',busy=false,again=false;
-function local(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
+let storageError=false;
+function local(){try{localStorage.setItem(KEY,JSON.stringify(S));storageError=false}catch{storageError=true}}
 async function push(){
  if(!ref||!ready)return; if(busy){again=true;return}
  busy=true;try{await ref.set(JSON.parse(JSON.stringify(S)))}catch(e){console.warn('계정 저장 실패',e)}
  busy=false;if(again){again=false;push()}
 }
-function save(){S.rev++;S.uid=uid||S.uid;local();push()}
+let account=createAccountStore(),signedIn=false;
+function accountPanel(){return account?.panel()||''}
+function save(){
+ S.rev++;
+ if(signedIn){
+  try{account.queue({progress:S,name:player.name});storageError=false}catch{storageError=true}
+ }else{S.uid=uid||S.uid;local();push()}
+ updateStatus();
+}
+function updateStatus(){
+ const el=$('#sync-status');
+ if(el)el.textContent=storageError?'저장 실패 · 기록에서 백업해 주세요':signedIn?account.label():ready?'계정 연결됨':'';
+}
 async function connect(){
  try{
   const [db,user]=await Promise.all([window.claude?.use('db'),window.claude?.use('user')]);
@@ -72,6 +129,53 @@ function attend(){
   S.last=t;out.week=S.streak%7===0;S.best=Math.max(S.best,S.streak)}
  S.days[t]=(S.days[t]||0)+1;return out;
 }
+function collectPuzzlePieces(extra=false){
+ const events=[],stage=Math.floor(S.grow/STEP);
+ for(let n=extra?0:S.puzzleStage;n<(extra?1:stage);n++){
+  const puzzle=PUZZLES.find(({id})=>S.puzzles[id].pieces.length<PIECES);
+  if(!puzzle)break;
+  const p=S.puzzles[puzzle.id];
+  if(!extra&&p.pieces.length&&!p.duplicate&&Math.random()<.2){
+   p.duplicate=true;
+   events.push({puzzle,duplicate:true});
+   continue;
+  }
+  const choices=Array.from({length:PIECES},(_,i)=>i).filter(i=>!p.pieces.includes(i));
+  p.pieces.push(choices[Math.random()*choices.length|0]);
+  events.push({puzzle,complete:p.pieces.length===PIECES});
+ }
+ if(!extra)S.puzzleStage=Math.max(S.puzzleStage,stage);
+ return events;
+}
+
+/* ---------- 닉네임과 이 브라우저의 속도 기록 ---------- */
+const nickname=v=>typeof v==='string'?[...v.normalize('NFKC').replace(/[\p{Cc}\p{Cf}]/gu,'').trim()].slice(0,NAME_LIMIT).join(''):'';
+const speedOrder=(a,b)=>a.ms-b.ms||b.correct-a.correct;
+function readPlayer(id=PROFILES.active){
+ const data=PROFILES.player(id);
+ const name=nickname(data?.name);
+ const ranks=RANKS.map((_,i)=>{
+  const rows=data?.ranks?.[i];
+  if(!Array.isArray(rows))return [];
+  return rows.filter(r=>r&&nickname(r.name)&&Number.isInteger(r.ms)&&r.ms>0&&r.ms<=SECONDS*1000&&Number.isInteger(r.correct)&&r.correct>=ROUND*.8&&r.correct<=ROUND)
+   .map(r=>({name:nickname(r.name),ms:r.ms,correct:r.correct})).sort(speedOrder).slice(0,SPEED_LIMIT);
+ });
+ return {name,asked:!!data?.asked||!!name,ranks};
+}
+let player=readPlayer(),speedRank=0;
+function savePlayer(){try{localStorage.setItem(PLAYER_KEY,JSON.stringify(signedIn?{...readPlayer(),ranks:player.ranks}:player))}catch{storageError=true;updateStatus()}}
+function recordSpeed(r,first,enough){
+ if(!r.name||typeof r.u!=='number'||r.total!==ROUND||!enough||r.ms==null)return false;
+ player={...readPlayer(),name:r.name};
+ const rows=player.ranks[r.rank],entry={name:r.name,ms:r.ms,correct:first};
+ const previous=rows.find(row=>row.name===entry.name);
+ if(previous&&speedOrder(previous,entry)<=0)return false;
+ const next=[...rows.filter(row=>row.name!==entry.name),entry].sort(speedOrder).slice(0,SPEED_LIMIT);
+ if(!next.includes(entry))return false;
+ player.ranks[r.rank]=next;
+ savePlayer();
+ return true;
+}
 
 /* ---------- 소리 ---------- */
 let ac;function beep(...f){if(S.mute)return;try{ac??=new AudioContext();ac.resume();f.forEach((h,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.1;o.type='triangle';o.frequency.value=h;g.gain.setValueAtTime(.14,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.26)})}catch{}}
@@ -82,19 +186,23 @@ const starRow=n=>`<div class="stars" role="img" aria-label="별 3개 중 ${n}개
 function nextUnit(){for(let s=0;s<3;s++)for(let i=0;i<=MIX;i++)if((S.stars[i]||0)<=s)return i;return MIX}
 const unitName=i=>i===MIX?'실록 종합 한 판':UNITS[i].name;
 function render(){
+ updateStatus();
  $('#fire').innerHTML=FIRE+`<span aria-label="연속 ${streakNow()}일">${streakNow()}일</span>`;
  $('#purse').innerHTML=COIN+`<span aria-label="상평통보 ${S.coin}닢">${S.coin.toLocaleString()}닢</span>`;
- for(const v of['rank','time','path','log','shop'])$('#n-'+v).setAttribute('aria-current',v===view);
- $('#main').innerHTML={rank:RHYTHM.board,time:vTime,path:vPath,log:vLog,shop:vShop}[view]();
+ const tab=view==='speed'?'rank':view==='puzzle'?'path':view;
+ for(const v of ['rank','time','path','log','shop'])$('#n-'+v).setAttribute('aria-current',v===tab);
+ $('#main').innerHTML=NAV[view]();
 }
 function vPath(){
- const g=growNow(),lv=rank(g),l=lv.i,n=nextUnit(),done=S.days[day()]||0,fin=isDone(),{used,lost}=missed(),full=g>=cap(S.begin);
+ const g=growNow(),lv=rank(g),l=lv.i,n=nextUnit(),done=S.days[day()]||0,fin=isDone(),{used,lost}=missed(),full=growthLeft()===0;
  const pc=fin||full?100:g%STEP/STEP*100;
- const tell=fin?'100일 프로젝트를 완주했어요!':done?(full?'오늘 오를 만큼 다 올랐어요. 내일 또 만나요!':`다음 단계까지 ${STEP-g%STEP}닢`):lost?`${lost}일 빠져서 ${rank(S.grow).n>lv.n?`${rank(S.grow).n-lv.n}단계 내려갔어요`:'연속 기록이 끊겼어요'}. 다시 올라가 봐요!`:used?'빠진 날은 부적이 지켜 주었어요. 오늘도 한 판!':S.last?`오늘 빠지면 ${DROP}단계 내려가요`:'하루 한 판이면 한 단계씩 올라가요';
- return `<div class="hero">${SCENE}${hero(l,S.wear,'me')}<div class="call"><small>100일 프로젝트 ${Math.min(DAYS,dayNo(S.begin))}일째</small><h2>나는 ${lv.name}!</h2><div class="bar"><i style="width:${pc}%"></i></div>
+ const daily=`오늘 첫 판을 마치면 학습 보상 ${DAILY_REWARD}닢!`;
+ const next=STEP-g%STEP;
+ const tell=fin?`${DAYS}단계 도전을 완주했어요!`:done?(full?'오늘 오를 만큼 다 올랐어요. 내일 또 만나요!':`다음 단계까지 ${next}닢`):lost?`${lost}일 빠져서 ${rank(S.grow).n>lv.n?`${rank(S.grow).n-lv.n}단계 내려갔어요`:'연속 기록이 끊겼어요'}. 다시 올라가 봐요!`:used?'빠진 날은 부적이 지켜 주었어요. 오늘도 한 판!':daily;
+ return `<div class="hero">${scene(l)}${hero(l,S.wear,'me')}<div class="call"><small class="who-playing">${player.name?esc(player.name)+' · ':''}${DAYS}단계 도전 ${dayNo(S.begin)}일째</small><h2>나는 ${lv.name}!</h2><div class="bar"><i style="width:${pc}%"></i></div>
  <small class="${lost&&!done&&!fin?'warn':''}">${tell}</small>
  <div class="two-go"><button class="go" data-unit="${n}">${done?'5분 더 풀기':'오늘의 5분'}</button><button class="sub" id="to-rhythm">리듬 모드</button></div></div></div>
- <div class="ranks"><ol class="wrap">${RANKS.map((r,i)=>`<li class="${i<=l?'on':''} ${i===l?'now':''}">${hero(i)}<b>${r.n}</b><small>1~${r.steps}단계</small></li>`).join('')}</ol><div class="wrap"><div class="road" role="img" aria-label="100단계 중 ${lv.n}단계">${RANKS.map((r,i)=>`<div style="flex:${r.steps}"><i style="width:${i<l?100:i>l?0:lv.k/r.steps*100}%"></i></div>`).join('')}</div><p class="row"><span>100단계 중 <b>${lv.n}단계</b></span>${fin?'<button class="sub" id="anew">새 100일 시작하기</button>':`<span>엽전 ${STEP}닢마다 한 단계</span>`}</p></div></div>
+ <div class="ranks"><ol class="wrap">${RANKS.map((r,i)=>`<li class="${i<=l?'on':''} ${i===l?'now':''}">${hero(i)}<b>${r.n}</b><small>1~${r.steps}단계</small></li>`).join('')}</ol><div class="wrap"><div class="road" role="img" aria-label="${DAYS}단계 중 ${lv.n}단계">${RANKS.map((r,i)=>`<div style="flex:${r.steps}"><i style="width:${i<l?100:i>l?0:lv.k/r.steps*100}%"></i></div>`).join('')}</div><p class="row"><span>${DAYS}단계 중 <b>${lv.n}단계</b></span><button class="puzzle-link" id="n-puzzle">명화 퍼즐</button>${fin?`<button class="sub" id="anew">새 도전 시작하기</button>`:`<span>하루 최대 2단계</span>`}</p></div></div>
  <section class="wrap"><h2>실록 배움길</h2><p class="soft">한 판은 5분, 최대 ${ROUND}문제예요. 80% 이상 맞히면 별을 하나 받아요.</p>
  <div class="path">${[...UNITS,{name:unitName(MIX),kings:'모든 시대',years:'1392~1863',icon:'mix'}].map((u,i)=>`<button class="unit ${i===n?'next':''}" data-unit="${i}">${icon(u.icon)}<div><h3>${u.name}${i===n?'<em>다음 차례</em>':''}</h3><span>${u.kings}</span><span>${u.years}년</span>${starRow(S.stars[i]||0)}</div></button>`).join('')}</div>
  <p class="soft" style="margin-top:20px"><small>신분 오르기는 놀이예요. 실제 조선에서는 태어난 집안에 따라 신분이 정해져 바꾸기가 아주 어려웠어요.</small></p></section>`;
@@ -102,52 +210,202 @@ function vPath(){
 function vTime(){
  return `<section class="wrap"><h2>조선 연표</h2><p class="soft" style="margin-bottom:18px">퀴즈에 나오는 큰 사건을 일어난 순서대로 모았어요.</p>${UNITS.map((u,i)=>`<div class="era"><div class="who">${icon(u.icon)}<div><h3>${u.name}</h3><small class="soft">${u.kings}<br>${u.years}년</small></div></div><ol>${TIMELINE[i].map(([y,t])=>`<li><b>${y}년</b><span>${t}</span></li>`).join('')}</ol><button class="sub" data-unit="${i}">이 시대 문제 풀기</button></div>`).join('')}</section>`;
 }
-const wrongs=()=>ALL.filter(i=>S.seen[i]?.[2]);
+const attendance=()=>Object.values(S.days).filter(Boolean).length;
+const wrongs=(level)=>ALL.filter(i=>S.review[i]&&(level===undefined?S.review[i].level<2:S.review[i].level===level)).sort((a,b)=>S.seen[b][1]-S.seen[a][1]);
+function bonuses(first){
+ const gifts=[];
+ let coins=0;
+ if(first){
+  if(S.streak===3){coins+=20;gifts.push('3일 연속 엽전 20닢')}
+  if(S.streak===14){
+   if(S.charm<3){S.charm++;gifts.push('14일 연속 부적 1장')}
+   else{coins+=80;gifts.push('부적이 가득 차서 엽전 80닢')}
+  }
+  if(S.streak===30&&!S.own.includes('moon')){
+   S.own.push('moon');S.wear.push('moon');gifts.push('30일 연속 달빛 노리개 착용')
+  }
+  if(attendance()===100)gifts.push('누적 100일 칭호 ‘실록 박사’')
+ }
+ return {coins,gifts};
+}
 const answer=q=>q[1]==='c'?q[3]:q[1]==='o'?(q[3]?'O':'X'):q[1]==='s'?q[3].join(' → '):q[3].map(p=>p.join(' – ')).join(', ');
 function vLog(){
  const now=new Date(),m=new Date(now.getFullYear(),now.getMonth()+month,1),y=m.getFullYear(),mo=m.getMonth(),len=new Date(y,mo+1,0).getDate();
  let c='일월화수목금토'.split('').map(d=>`<div class="h">${d}</div>`).join('')+'<div></div>'.repeat(m.getDay());
  for(let d=1;d<=len;d++){const k=day(new Date(y,mo,d)),n=S.days[k];c+=`<div class="${n?'d':''} ${k===day()?'t':''}" ${n?`title="${n}판"`:''}>${n?BIGCOIN:''}<span>${d}</span></div>`}
  const cat=['시대','사건','인물'].map(k=>{let a=0,b=0;for(const i in S.seen)if(Q(i)[0]===k){a+=S.seen[i][0];b+=S.seen[i][0]+S.seen[i][1]}return[k,b?Math.round(a/b*100):0,b]});
- const w=wrongs(),plays=Object.values(S.days).reduce((a,b)=>a+b,0);
+ const plays=Object.values(S.days).reduce((a,b)=>a+b,0);
  return `<section class="wrap"><div class="row"><h2>나의 기록</h2><button class="sub" id="mute">${S.mute?'소리 켜기':'소리 끄기'}</button></div>
- <div class="nums"><div><b>${streakNow()}</b>연속 일수</div><div><b>${S.best}</b>최고 연속</div><div><b>${plays}</b>푼 판</div><div><b>${rank(growNow()).n}</b>100단계 중</div></div>
+ ${canSwitch()?`<div class="row profile-bar">${hero(rank(growNow()).i,S.wear)}<strong>${esc(player.name)||'나그네'}</strong><button class="sub" id="switch-user">사용자 바꾸기</button></div>`:''}
+ <div class="nums"><div><b>${attendance()}</b>누적 출석</div><div><b>${streakNow()}</b>연속 일수</div><div><b>${S.best}</b>최고 연속</div><div><b>${plays}</b>푼 판</div></div>
+ ${summaryPanel()}
  <div class="two"><div><div class="row"><button class="sub" id="prev" aria-label="이전 달">◀</button><h3>${y}년 ${mo+1}월</h3><button class="sub" id="next" aria-label="다음 달" ${month>=0?'disabled':''}>▶</button></div><div class="cal">${c}</div></div>
  <div><h3>무엇을 잘 알고 있나요?</h3>${cat.map(([k,p,b])=>`<div class="skill"><div class="row"><span>${k}</span><span>${b?`정답률 ${p}%`:'아직 기록이 없어요'}</span></div><div class="bar"><i style="width:${p}%"></i></div></div>`).join('')}
  <p style="margin-top:18px">전체 ${ALL.length}문제 가운데 <b>${Object.keys(S.seen).length}문제</b>를 만나 보았어요.</p></div></div>
- <div class="row" style="margin-top:34px"><h2>오답 노트</h2>${w.length?`<button class="go" data-unit="wrong" style="font-size:18px">다시 풀기</button>`:''}</div>
- ${w.length?`<p class="soft" style="margin-bottom:10px">맞히면 노트에서 사라져요. 지금 ${w.length}문제 남았어요.</p>`+w.map(i=>{const q=Q(i);return`<details><summary>${q[2]}</summary><p><b>${answer(q)}</b></p><p>${q.at(-1)}</p></details>`}).join(''):'<p class="soft">틀린 문제가 없어요. 문제를 풀다가 틀리면 여기에 모아 둘게요.</p>'}</section>`;
+ ${reviewPanel()}</section>`;
+}
+function summaryPanel(){
+ const counts=Object.values(S.seen),total=counts.reduce((n,s)=>n+s[0]+s[1],0),correct=counts.reduce((n,s)=>n+s[0],0);
+ const milestones=[[3,'20닢'],[7,'50닢'],[14,'부적 1장'],[21,'새 퍼즐 조각'],[30,'달빛 노리개'],[100,'실록 박사']];
+ const title=attendance()>=100?'실록 박사 · ':'';
+ return `<div class="ledger">
+ <div class="row"><h3>${title}${esc(player.name)||'나'}의 평생 기록</h3><strong>${S.days[day()]?'오늘 출석 완료':'첫 판을 마치면 출석!'}</strong></div>
+ <dl>${[['문제 풀이',total+'회'],['첫 정답률',total?Math.round(100*correct/total)+'%':'—'],['왕 달성',S.kings+'회'],['모은 엽전',S.earned.toLocaleString()+'닢'],['꾸미기',S.own.length+'개'],['명화 완성',PUZZLES.filter(p=>S.puzzles[p.id].pieces.length===PIECES).length+'점']].map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+ ${S.legacy?'<small>예전 기록은 남아 있던 엽전과 이번 도전의 왕 달성부터 집계해요.</small>':''}
+ <div class="row"><h3>출석 선물</h3><button class="sub" id="n-puzzle">명화 퍼즐</button></div>
+ <p>매일 첫 판에 40닢, 7일 연속마다 50닢을 더 받아요.</p>
+ <div class="gifts">${milestones.map(([n,label])=>{const done=n===100?attendance()>=100:n===30?S.own.includes('moon'):streakNow()>=n;
+ return `<div class="${done?'got':''}">${done?'✓ ':''}${n===100?'누적':'연속'} ${n}일<b>${label}</b></div>`}).join('')}</div>
+ <small>부적이 가득 차면 80닢, 명화를 모두 모으면 새 조각 대신 100닢을 드려요. 노리개와 칭호는 한 번만 받아요.</small>
+ <details><summary>받은 보상 보기 · ${S.rewards.length}판</summary><div class="receipts">${S.rewards.slice().reverse().map(e=>`<p><b>${esc(e.date)} · +${e.coins}닢</b><br>${esc(e.text)}</p>`).join('')||'다음 판부터 받은 보상이 여기에 쌓여요.'}</div></details>
+ ${storagePanel()}</div>`;
+}
+function reviewPanel(){
+ const active=wrongs();
+ return `<div class="ledger"><h2>오답 노트</h2>
+ <p>다른 두 판에서 연속으로 한 번에 맞히면 ‘익혔어요’로 옮겨요. 다시 틀리면 처음부터 복습해요.</p>
+ <div class="controls">${active.length?'<button class="sub" data-unit="wrong">다시 풀기</button>':''}
+ ${active.some(id=>S.seen[id][1]>=2)?'<button class="sub" data-unit="frequent">두 번 이상 틀린 문제 풀기</button>':''}</div>
+ ${['다시 풀어요','복습 중','익혔어요'].map((name,level)=>{
+ const ids=wrongs(level);
+ return `<details ${!level&&ids.length?'open':''}><summary>${name} · ${ids.length}문제</summary>
+ ${ids.map(id=>{const q=Q(id);return `<details><summary>${q[2]}<br><small>틀린 횟수 ${S.seen[id][1]}회 · ${S.review[id].last?'마지막 복습 '+S.review[id].last:'복습 날짜 없음'}</small></summary><b>${answer(q)}</b><p>${q.at(-1)}</p></details>`}).join('')||'아직 문제가 없어요.'}</details>`
+ }).join('')}</div>`;
+}
+function storagePanel(){
+ return `<details><summary>기록 저장 및 복원 · ${storageError?'저장 실패':signedIn?account.label():ready?'계정 연결됨':'이 브라우저'}</summary>
+ <p>다른 기기에서 이어 하려면 백업 파일을 옮겨서 불러오세요. 닉네임과 학습 기록이 들어 있으니 소중히 보관해 주세요. 속도 랭킹은 이 기기에 남아요.</p>
+ <div class="controls"><button class="sub" id="backup">백업 받기</button><button class="sub" id="restore">불러오기</button></div>
+ ${accountPanel()}</details>`;
+}
+function backup(){
+ const a=document.createElement('a');
+ const url=URL.createObjectURL(new Blob([JSON.stringify({format:'historygo-1',name:player.name,progress:{...S,uid:''}})],{type:'application/json'}));
+ a.href=url;a.download='historygo-'+day()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+async function restore(file){
+ if(!file)return;
+ try{
+  const data=JSON.parse(await file.text()),p=data.progress;
+  if(data.format!=='historygo-1'||p?.progressVersion!==2||!Number.isInteger(p.grow)||!p.days||!p.seen||!Array.isArray(p.rewards))throw Error();
+  const next=clean(p);
+  if(R||view!=='log'||!confirm(`${nickname(data.name)||'내'} 기록(출석 ${Object.keys(next.days).length}일, ${next.coin}닢)으로 현재 기록을 바꿀까요? 지금 기록을 먼저 백업해 주세요.`))return;
+  const restoredName=nickname(data.name);
+  if(!nameTaken(restoredName))player.name=restoredName;
+  next.rev=Math.max(next.rev,S.rev);next.uid=S.uid;S=next;player.asked=true;savePlayer();save();render();
+ }catch{alert('백업을 읽지 못했어요. HistoryGo에서 받은 JSON 파일을 골라 주세요.')}
+}
+document.addEventListener('click',e=>{
+ const id=e.target.closest('button')?.id;
+ if(id==='backup')backup();
+ if(id==='restore'){
+  const input=document.createElement('input');input.type='file';input.accept='.json';input.onchange=()=>restore(input.files[0]);input.click();
+ }
+});
+
+function vPuzzle(){
+ const cards=PUZZLES.map(({id,name,ext,width,height})=>{
+  const {pieces}=S.puzzles[id],count=pieces.length,src=`assets/puzzles/${id}.${ext}`;
+  const board=count===PIECES
+   ?`<img class="puzzle-complete" src="${src}" width="${width}" height="${height}" alt="${name}">`
+   :`<div class="puzzle-board" style="--art:url('${src}');aspect-ratio:${width}/${height}" aria-hidden="true">${Array.from({length:PIECES},(_,i)=>pieces.includes(i)?`<span class="piece found" style="background-position:${i%3*50}% ${Math.floor(i/3)*100}%"></span>`:'<span class="piece"></span>').join('')}</div>`;
+  return `<article class="puzzle-card"><div class="row"><h3>${name}</h3><b>${count===PIECES?'완성!':`${count}/${PIECES}조각`}</b></div>${board}</article>`;
+ }).join('');
+ return `<section class="wrap"><h2>그림 퍼즐</h2><p class="soft">새 단계에 오를 때마다 조각을 한 개 받아요. 같은 조각이 한 번 나올 수도 있어요. 그림 한 장을 완성하면 ${PUZZLE_REWARD}닢을 받아요.</p><div class="puzzle-gallery">${cards}</div></section>`;
+}
+function vSpeed(){
+ const rows=PROFILES.list().flatMap(id=>readPlayer(id).ranks[speedRank]).sort(speedOrder).slice(0,SPEED_LIMIT);
+ const results=rows.map((r,i)=>`<tr><td>${i+1}</td><th scope="row">${esc(r.name)}</th><td>${(r.ms/1000).toFixed(1)}초</td><td>${r.correct}/${ROUND}</td></tr>`).join('');
+ return `<section class="wrap"><button class="sub" id="n-rank-board">리듬 랭킹 보기</button><div class="row"><h2>신분별 속도 랭킹</h2><button class="sub" id="edit-name">${player.name?'닉네임 바꾸기':'닉네임 입력'}</button></div>
+ <p class="soft">퀴즈를 시작할 때의 신분으로 기록해요. ${ROUND}문제를 모두 풀고 첫 시도에 80% 이상 맞히면, 닉네임별 가장 빠른 기록이 남아요. 이 브라우저에서 볼 수 있어요.</p>
+ ${player.name?`<p class="speed-name">내 닉네임 <b>${esc(player.name)}</b></p>`:''}
+ <label class="speed-filter">신분 <select id="speed-rank">${RANKS.map((r,i)=>`<option value="${i}" ${i===speedRank?'selected':''}>${r.n}</option>`).join('')}</select></label>
+ ${rows.length?`<table class="speed-table"><thead><tr><th scope="col">순위</th><th scope="col">닉네임</th><th scope="col">시간</th><th scope="col">정답</th></tr></thead><tbody>${results}</tbody></table>`:'<p class="soft speed-empty">아직 기록이 없어요.</p>'}</section>`;
+}
+const canSwitch=()=>!signedIn&&!ready&&!window.claude;
+function nameTaken(name,adding=false){
+ return name&&canSwitch()&&PROFILES.list().some(id=>(adding||id!==PROFILES.active)&&nickname(PROFILES.player(id).name).toLowerCase()===name.toLowerCase());
+}
+function showProfiles(){
+ if(!canSwitch())return;
+ $('#profile-list').innerHTML=PROFILES.list().map(id=>{
+  const current=id===PROFILES.active;
+  const state=current?S:clean(PROFILES.read(PROFILES.key('sillok-quiz-v1',id)));
+  const level=rank(current?growNow():state.grow);
+  const name=nickname(PROFILES.player(id).name)||'나그네';
+  return `<button data-profile="${id}" ${current?'disabled':''}>${hero(level.i,state.wear)}<span><strong>${esc(name)}</strong><small>${Object.values(state.days).filter(Boolean).length}일 출석 · 엽전 ${state.coin}닢</small></span><small>${current?'사용 중':'선택'}</small></button>`;
+ }).join('');
+ $('#profile-dialog').showModal();
+}
+function switchTo(id,name){
+ try{PROFILES.select(id,name)}catch{alert('사용자를 저장하지 못했어요. 브라우저의 저장 설정과 남은 공간을 확인해 주세요.')}
+}
+function showNickname(adding=false){
+ const form=$('#nickname-form');
+ form.dataset.adding=adding?'1':'';
+ $('#nickname-value').setCustomValidity('');
+ $('#later-name').textContent=adding||player.asked?'취소':'나중에';
+ $('#nickname-note').textContent=adding?'새 기록으로 시작해요. 지금 쓰는 기록은 그대로 남아요.':'이 브라우저에 기록이 저장돼요. 다른 사람은 기록에서 ‘사용자 바꾸기’를 눌러 주세요.';
+ if(adding){
+  $('#nickname-title').textContent='새 사용자 추가';
+  $('#nickname-value').value='';
+  $('#nickname-dialog').showModal();return;
+ }
+ $('#nickname-title').textContent=player.name?'닉네임 바꾸기':'닉네임을 정해요';
+ if(signedIn||ready)$('#nickname-note').textContent='닉네임을 바꿔도 계정에 저장된 공부 기록은 그대로예요.';
+ $('#nickname-value').value=player.name;
+ $('#nickname-dialog').showModal();
 }
 function vShop(){
- const b=(id,p,own,on)=>own?`<button class="sub" data-wear="${id}">${on?'벗어 두기':'꾸미기'}</button>`:`<button data-buy="${id}" ${S.coin<p?'disabled':''}>${COIN} ${p}닢${S.coin<p?` (${p-S.coin}닢 더 필요)`:'에 사기'}</button>`;
+ const b=(id,p,own,on)=>own?`<button class="sub" data-wear="${id}" aria-pressed="${on}">${on?'착용 중 · 벗어 두기':'꾸미기'}</button>`:`<button data-buy="${id}" ${S.coin<p?'disabled':''}>${COIN} ${p}닢${S.coin<p?` (${p-S.coin}닢 더 필요)`:'에 사기'}</button>`;
+ const {i}=rank(growNow());
+ const startingItem=Object.values(ITEMS).filter(item=>!item.reward).reduce((cheapest,item)=>item.p<cheapest.p?item:cheapest);
+ const outfit=S.wear.map(k=>ITEMS[k].n).join(', ');
+ const hint=outfit?`착용 중인 물건 · ${outfit}`:S.own.length?'아래에서 구입한 물건의 ‘꾸미기’를 누르면 착용해요.':
+  S.coin<startingItem.p?`${startingItem.n}를 사려면 엽전이 ${startingItem.p-S.coin}닢 더 필요해요.`:'꾸미기 물건을 사면 캐릭터가 바로 착용해요.';
  return `<section class="wrap"><h2>한양 장터</h2><p class="soft">상평통보는 숙종 때인 1678년부터 널리 쓰인 동전이에요. 문제를 풀어 모은 엽전으로 물건을 사 보세요.</p>
+ <div class="hero shop-hero">${scene(i)}${hero(i,S.wear,'me')}</div>
+ <p class="shop-outfit">${hint}</p>
  <div class="shop"><div class="good">${CHARM}<div><h3>연속 부적 (${S.charm}/3장)</h3><p>하루 빠져도 연속 기록과 신분을 지켜 줘요. 빠진 날마다 한 장씩 저절로 쓰여요.</p>${S.charm>=3?'<button disabled>가득 찼어요</button>':b('charm',80)}</div></div>
- ${Object.entries(ITEMS).map(([k,i])=>`<div class="good"><svg viewBox="${i.v}" aria-hidden="true">${i.a}</svg><div><h3>${i.n}</h3><p>${i.d}</p>${b(k,i.p,S.own.includes(k),S.wear.includes(k))}</div></div>`).join('')}</div>
- <div class="hero" style="border-radius:22px;margin-top:20px;height:300px">${SCENE}${hero(rank(growNow()).i,S.wear,'me').replace('class="me"','class="me" style="left:50%;bottom:4px;height:90%;transform:translateX(-50%)"')}</div>
- <h2 style="margin-top:28px">엽전 모으는 법</h2><p>한 번에 맞히면 2닢, 다시 풀어 맞히면 1닢, 한 판을 마치면 10닢, 그날 첫 판에는 20닢을 더 받아요. 7일 연속마다 50닢 선물이 있어요. 장터에서 엽전을 써도 신분은 내려가지 않아요.</p>
- <h2 style="margin-top:28px">신분 오르는 법</h2><p>엽전 50닢을 얻을 때마다 한 단계 올라요. 하루에 한 판이면 한 단계쯤 오르고, 100일을 채우면 왕 15단계로 완주해요. 하루 빠질 때마다 5단계 내려가지만, 한 판을 더 풀면 따라잡을 수 있어요. 시작한 날부터 센 날짜보다 앞서 오를 수는 없어요.</p></section>`;
+ ${Object.entries(ITEMS).map(([k,i])=>`<div class="good"><svg viewBox="${i.v}" aria-hidden="true">${i.a}</svg><div><h3>${i.n}</h3><p>${i.d}</p>${i.reward&&!S.own.includes(k)?'<b>30일 연속 출석 선물</b>':b(k,i.p,S.own.includes(k),S.wear.includes(k))}</div></div>`).join('')}</div>
+ <h2 style="margin-top:28px">엽전 모으는 법</h2><p>한 번에 맞히면 2닢, 다시 풀어 맞히면 1닢, 한 판을 마치면 ${ROUND_REWARD}닢을 받아요. 매일 첫 판을 마치면 학습 보상 ${DAILY_REWARD}닢, 7일 연속 공부할 때마다 선물 ${WEEK_REWARD}닢을 더 받아요.</p>
+ <p>프로젝트에서 새 신분이 될 때마다 기념 엽전을 받아요. ${RANKS.slice(1).map(r=>`${r.n} ${r.bonus}닢`).join(', ')}이에요. 기념 엽전은 장터에서 쓸 수 있어요.</p>
+ <h2 style="margin-top:28px">신분 오르는 법</h2><p>퀴즈 보상 엽전 ${STEP}닢마다 한 단계, 하루에 최대 두 단계 올라요. 하루 빠질 때마다 ${DROP}단계 내려가지만, 다시 퀴즈를 풀어 따라잡을 수 있어요. 장터에서 엽전을 써도 신분은 내려가지 않아요.</p></section>`;
 }
 
 /* ---------- 한 판 ---------- */
 let R=null,tick=null,cur=null;
 function pick(u){
- const pool=u==='wrong'?wrongs():u===MIX?ALL:ALL.filter(i=>+i.split('-')[0]===u);
+ const pool=u==='frequent'?wrongs().filter(i=>S.seen[i][1]>=2).slice(0,ROUND):u==='wrong'?wrongs():u===MIX?ALL:ALL.filter(i=>+i.split('-')[0]===u);
  const score=i=>{const s=S.seen[i];return(s?s[2]?0:2+Math.min(3,s[0]):1)+Math.random()*1.500};
  return shuffle(pool.map(i=>[score(i),i]).sort((a,b)=>a[0]-b[0]).slice(0,ROUND).map(x=>x[1]));
 }
 function start(u){const ids=pick(u);if(!ids.length)return;
- R={u,queue:ids,total:ids.length,at:0,left:SECONDS,res:{},state:'q'};open()}
+ R={u,queue:ids,total:ids.length,at:0,left:SECONDS,res:{},state:'q',rank:rank(growNow()).i,name:player.name};open()}
 function open(){
  $('#play').hidden=false;document.body.style.overflow='hidden';
- $('#play').innerHTML=`<div class="top wrap"><button class="sub" id="x" aria-label="그만하기">✕</button><div class="bar" role="progressbar" aria-label="진행"><i id="pg"></i></div><span class="clock" id="clock"></span></div><div class="body" id="body"></div><div id="fb" aria-live="polite"></div>`;
+ const i=R.rank??rank(growNow()).i;
+ $('#play').innerHTML=`<div class="top wrap"><button class="sub" id="x" aria-label="그만하기">✕</button><div class="bar" id="quiz-progress" role="progressbar" aria-label="퀴즈 진행" aria-valuenow="0"><i id="pg"></i></div><span class="clock" id="clock"></span></div>
+ <div class="trail-wrap wrap"><div class="quiz-trail" id="quiz-trail">${scene(i)}<div class="trail-track"><div class="trail-mover">${hero(i,S.wear)}</div></div><p class="trail-speech" id="trail-speech" role="status"></p></div></div>
+ <div class="body" id="body"></div><div id="fb" aria-live="polite"></div>`;
  clearInterval(tick);let last=Date.now();
  tick=setInterval(()=>{const n=Date.now(),d=(n-last)/1000;last=n;if(!document.hidden&&!$('#quit').open&&R)R.left=Math.max(0,R.left-Math.min(d,2));clock()},250);
  clock();ask();
 }
 function clock(){const e=$('#clock');if(!e||!R)return;const s=Math.ceil(R.left);e.textContent=s?`${s/60|0}:${String(s%60).padStart(2,'0')}`:'마지막 문제'}
+function trail(motion,message=''){
+ const percent=(R.at+(motion==='walk'?0:1))/R.queue.length*100;
+ const path=$('#quiz-trail');
+ $('#pg').style.width=percent+'%';
+ $('#quiz-progress').setAttribute('aria-valuenow',Math.round(percent));
+ path.style.setProperty('--trail-progress',percent+'%');
+ path.dataset.motion=motion;
+ path.dataset.side=percent<50?'right':'left';
+ $('#trail-speech').textContent=message;
+}
 function ask(){
  const id=R.queue[R.at],q=Q(id),again=R.at>=R.total;R.state='q';
- $('#pg').style.width=R.at/R.queue.length*100+'%';$('#fb').innerHTML='';
+ trail('walk');$('#fb').innerHTML='';
  cur={id,q,again,miss:0,sel:null,seq:[],hit:0};
  let o='';
  if(q[1]==='c'){cur.list=shuffle([q[3],...q[4]]);o=`<div class="opts">${cur.list.map((t,i)=>`<button data-c="${i}"><span class="k">${i+1}</span>${t}</button>`).join('')}</div>`}
@@ -160,8 +418,9 @@ function judge(ok){
  R.state='fb';const{id,q,again}=cur;
  document.querySelectorAll('#body button').forEach(b=>b.disabled=true);if($('#check'))$('#check').remove();
  if(!again){R.res[id]=ok?2:0;if(!ok)R.queue.push(id)}else if(ok)R.res[id]=1;
+ if(R.at===R.queue.length-1)R.ms=Math.max(1,Math.round((SECONDS-R.left)*1000));
  ok?beep(660,880):beep(240,200);
- $('#pg').style.width=(R.at+1)/R.queue.length*100+'%';
+ trail(ok?'jump':'encourage',ok?'':'괜찮아요! 다시 해 봐요.');
  $('#fb').innerHTML=`<div class="fb ${ok?'':'x'}"><div class="wrap"><div><h3>${ok?['얼씨구, 맞았어요!','참 잘했소!','정답이오!'][Math.random()*3|0]:'아쉬워요!'}</h3>${ok||q[1]==='m'?'':`<p><b>정답: ${answer(q)}</b></p>`}<p>${q.at(-1)}</p></div><button class="go" id="cont">계속</button></div></div>`;
  $('#cont').focus({preventScroll:true});
 }
@@ -180,15 +439,42 @@ function tap(b){
 function checkOrder(){const ok=cur.seq.every((i,n)=>cur.list[i]===cur.q[3][n]);document.querySelectorAll('[data-s]').forEach(e=>{const n=cur.seq.indexOf(+e.dataset.s);e.classList.remove('sel');e.classList.add(cur.list[+e.dataset.s]===cur.q[3][n]?'good1':'bad')});judge(ok)}
 function finish(){
  clearInterval(tick);const r=R,ids=Object.keys(r.res),first=ids.filter(i=>r.res[i]===2).length,second=ids.filter(i=>r.res[i]===1).length,was=rank(growNow()),fin0=isDone();
- for(const i of ids){const s=S.seen[i]??=[0,0,0],ok=r.res[i]===2;s[ok?0:1]++;s[2]=ok?0:1}
- const a=attend(),coins=first*2+second+10+(a.first?20:0)+(a.week?50:0);
- S.coin+=coins;S.grow=Math.max(S.grow,Math.min(cap(S.begin),S.grow+coins));
+ for(const i of ids){const s=S.seen[i]??=[0,0,0],ok=r.res[i]===2;s[ok?0:1]++;s[2]=ok?0:1;
+  const prev=S.review[i];
+  if(!ok||prev)S.review[i]={level:ok?Math.min(2,prev.level+1):0,last:prev?day():''};
+ }
+ const a=attend(),earned=first*2+second+ROUND_REWARD+(a.first?DAILY_REWARD:0)+(a.week?WEEK_REWARD:0);
+ const before=S.grow,gained=Math.min(growthLeft(),earned,STEP*DAYS-before);
+ if(S.growthDay!==day()){S.growthDay=day();S.dailyGrowth=0}
+ S.grow+=gained;S.dailyGrowth+=gained;
  const enough=first/r.total>=.8,got=typeof r.u==='number'&&enough&&(S.stars[r.u]||0)<3;if(got)S.stars[r.u]=(S.stars[r.u]||0)+1;
- const lv=rank(S.grow),now=lv.i,up=now>was.i,step=lv.n-was.n,fin=isDone()&&!fin0,full=S.grow>=cap(S.begin);R=null;save();beep(...(up||fin?[523,659,784,1047]:[523,659,784]));
+ const lv=rank(S.grow),now=lv.i,up=now>was.i,step=Math.floor(S.grow/STEP)-Math.floor(before/STEP),fin=isDone()&&!fin0,full=growthLeft()===0;
+ const promotions=RANKS.slice(S.promoted+1,now+1);
+ const pieces=[];
+ let {coins:extra,gifts}=bonuses(a.first);
+ if(a.first&&S.streak===21){
+  const bonus=collectPuzzlePieces(true);
+  pieces.push(...bonus);
+  gifts.push(bonus.length?'21일 연속 새 퍼즐 조각 1개':'21일 연속 퍼즐 완성 기념 100닢');
+  if(!bonus.length)extra+=100;
+ }
+ pieces.push(...collectPuzzlePieces());
+ const coins=earned+extra+promotions.reduce((sum,r)=>sum+r.bonus,0)+pieces.filter(e=>e.complete).length*PUZZLE_REWARD;
+ const ranked=recordSpeed(r,first,enough);
+ S.promoted=Math.max(S.promoted,now);
+ if(promotions.includes(RANKS.at(-1)))S.kings++;
+ S.coin+=coins;S.earned+=coins;
+ const labels=[`퀴즈 ${first*2+second+ROUND_REWARD}닢`,a.first&&'첫 판 40닢',a.week&&'7일마다 50닢',...gifts,
+  ...promotions.map(p=>p.n+' 승급 '+p.bonus+'닢'),
+  ...pieces.map(p=>p.puzzle.name+(p.complete?' 완성 100닢':p.duplicate?' 중복 조각':' 조각'))];
+ S.rewards.push({date:day(),text:labels.filter(Boolean).join(' · '),coins});
+ R=null;save();beep(...(up||fin?[523,659,784,1047]:[523,659,784]));
  const miss=ids.filter(i=>r.res[i]!==2);
- $('#play').innerHTML=`<div class="body"><div class="end">${hero(now,S.wear,'pop')}<h2>${fin?'100일 프로젝트 완주!':up?`이제 ${RANKS[now].n}이 되었어요!`:step>0?`${lv.name}로 올랐어요!`:'한 판 끝! 수고했소'}</h2>
+ $('#play').innerHTML=`<div class="body"><div class="end">${hero(now,S.wear,'pop')}<h2>${fin?`${DAYS}단계 도전 완주!`:up?`이제 ${RANKS[now].n}이 되었어요!`:step>0?`${step}단계 올랐어요!`:'한 판 끝! 수고했소'}</h2>
  ${up?`<p class="up">${RANKS[now].d}</p>`:''}<div class="nums"><div><b>${first}/${ids.length}</b>한 번에 정답</div><div><b>+${coins}</b>상평통보</div><div><b>${step>0?'+'+step:lv.n}</b>${step>0?'단계 상승':'지금 단계'}</div></div>
- <p>${[`연속 ${S.streak}일째 공부했어요.`,a.first?'오늘의 첫 판 선물 20닢을 받았어요.':'',a.week?'7일 연속 선물 50닢도 받았어요!':'',a.used?`부적 ${a.used}장이 연속 기록을 지켜 주었어요.`:'',got?`'${unitName(r.u)}' 별을 하나 얻었어요.`:'',fin||fin0?'':full?'오늘 오를 만큼 다 올랐어요. 남은 엽전은 장터에서 써요.':`다음 단계까지 ${STEP-S.grow%STEP}닢 남았어요.`].filter(Boolean).join(' ')}</p>
+ <p>${[`연속 ${S.streak}일째 공부했어요.`,a.first?`오늘의 학습 보상 ${DAILY_REWARD}닢을 받았어요.`:'',a.week?`7일 연속 선물 ${WEEK_REWARD}닢도 받았어요!`:'',...gifts.map(g=>g+"!"),...promotions.map(r=>`${r.n} 승급 기념으로 ${r.bonus}닢을 받았어요!`),a.used?`부적 ${a.used}장이 연속 기록을 지켜 주었어요.`:'',got?`'${unitName(r.u)}' 별을 하나 얻었어요.`:'',fin||fin0?'':full?'오늘 오를 만큼 다 올랐어요. 남은 엽전은 장터에서 써요.':`다음 단계까지 ${STEP-S.grow%STEP}닢 남았어요.`].filter(Boolean).join(' ')}</p>
+ ${pieces.length?`<div class="round-pieces">${pieces.map(({puzzle,duplicate,complete})=>`<p>${complete?`${puzzle.name} 완성! ${PUZZLE_REWARD}닢을 받았어요.`:duplicate?`${puzzle.name}에서 이미 모은 조각이 나왔어요.`:`${puzzle.name} 조각을 한 개 모았어요.`}</p>`).join('')}<button class="sub" id="reward-puzzle">퍼즐 보기</button></div>`:''}
+ ${ranked?`<p class="speed-name">${RANKS[r.rank].n} 속도 랭킹에 기록을 남겼어요.</p>`:''}
  ${miss.length?`<ul>${miss.map(i=>`<li>${Q(i)[2]}<br><b style="color:var(--ok)">${answer(Q(i))}</b></li>`).join('')}</ul>`:''}
  <button class="go" id="home" style="margin-top:14px">돌아가기</button></div></div>`;$('#home').focus({preventScroll:true});
 }
@@ -196,8 +482,9 @@ function close(){clearInterval(tick);R=null;$('#play').hidden=true;$('#play').in
 
 /* ---------- 누르기와 자판 ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(b.id.startsWith('n-')){view=b.id.slice(2);month=0;render();scrollTo(0,0)}
- else if(d.unit)start(d.unit==='wrong'?'wrong':+d.unit);
+ if(b.id==='n-rank-board'){view='rank';render();scrollTo(0,0)}
+ else if(b.id.startsWith('n-')){view=b.id.slice(2);month=0;if(view==='speed'){if(!signedIn)player=readPlayer();speedRank=rank(growNow()).i}render();scrollTo(0,0)}
+ else if(d.unit)start(['wrong','frequent'].includes(d.unit)?d.unit:+d.unit);
  else if(d.c||d.s||d.m)tap(b);
  else if(b.id==='check')checkOrder();
  else if(b.id==='cont')advance();
@@ -205,18 +492,78 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(b.id==='q-stay')$('#quit').close();
  else if(b.id==='q-leave'){$('#quit').close();close()}
  else if(b.id==='home')close();
+ else if(b.id==='reward-puzzle'){view='puzzle';close();scrollTo(0,0)}
+ else if(b.id==='switch-user')showProfiles();
+ else if(b.id==='profile-close')$('#profile-dialog').close();
+ else if(b.id==='profile-add')showNickname(true);
+ else if(d.profile!==undefined&&canSwitch())switchTo(d.profile);
+ else if(b.id==='edit-name'||b.id==='profile-rename'){$('#profile-dialog').close();showNickname()}
+ else if(b.id==='later-name')$('#nickname-dialog').close();
  else if(b.id==='prev'||b.id==='next'){month+=b.id==='prev'?-1:1;render()}
- else if(b.id==='anew'){S.grow=0;S.begin=S.days[day()]?day():'';save();render();scrollTo(0,0)}
+ else if(b.id==='anew'){S.grow=0;S.promoted=0;S.puzzleStage=0;S.begin=S.days[day()]?day():'';save();render();scrollTo(0,0)}
  else if(b.id==='mute'){S.mute=!S.mute;save();render()}
- else if(d.buy){const k=d.buy,p=k==='charm'?80:ITEMS[k].p;if(S.coin<p)return;S.coin-=p;if(k==='charm')S.charm++;else{S.own.push(k);S.wear.push(k)}save();beep(784,1047);render()}
- else if(d.wear){const i=S.wear.indexOf(d.wear);i<0?S.wear.push(d.wear):S.wear.splice(i,1);save();render()}
+ else if(d.buy){
+  const k=d.buy,price=k==='charm'?80:ITEMS[k]?.p;
+  if(!price||S.coin<price||(k==='charm'?S.charm>=3:S.own.includes(k)))return;
+  S.coin-=price;
+  if(k==='charm')S.charm++;else{S.own.push(k);S.wear.push(k)}
+  save();beep(784,1047);render();
+  $(k==='charm'?'[data-buy="charm"]':`[data-wear="${k}"]`)?.focus({preventScroll:true});
+ }
+ else if(d.wear&&S.own.includes(d.wear)){
+  const i=S.wear.indexOf(d.wear);
+  if(i<0)S.wear.push(d.wear);else S.wear.splice(i,1);
+  save();render();$(`[data-wear="${d.wear}"]`)?.focus({preventScroll:true});
+ }
+});
+document.addEventListener('change',e=>{
+ if(e.target.id!=='speed-rank')return;
+ speedRank=+e.target.value;render();$('#speed-rank').focus();
+});
+$('#nickname-value').addEventListener('input',e=>e.target.setCustomValidity(''));
+$('#nickname-form').addEventListener('submit',e=>{
+ e.preventDefault();
+ const input=$('#nickname-value'),name=nickname(input.value);
+ if(!name){input.value='';input.reportValidity();return}
+ const adding=!!e.target.dataset.adding;
+ if(nameTaken(name,adding)){input.setCustomValidity('이미 쓰고 있는 닉네임이에요. 다른 이름을 골라 주세요.');input.reportValidity();return}
+ if(adding){if(canSwitch())switchTo(null,name);return}
+ player=readPlayer();player.name=name;player.asked=true;savePlayer();
+ if(signedIn)save();
+ $('#nickname-dialog').close();render();
+});
+$('#nickname-dialog').addEventListener('close',()=>{
+ if(!player.asked){player.asked=true;savePlayer()}
 });
 document.addEventListener('keydown',e=>{if(!R||$('#quit').open||e.repeat||e.ctrlKey||e.metaKey)return;
  if(/^[1-4]$/.test(e.key)){const b=document.querySelector(`[data-c="${e.key-1}"],[data-s="${e.key-1}"]`);if(b)tap(b)}
  else if(/^[oxOX]$/.test(e.key)&&cur.q[1]==='o')tap(document.querySelector(`[data-c="${/o/i.test(e.key)?0:1}"]`));
  else if(e.key==='Escape')$('#quit').showModal()});
 const hot=window.claude?.hot;
-function boot(d){render();if(d?.R?.queue?.every(Q)){R=d.R;if(R.state==='fb')R.at++;R.at>=R.queue.length?finish():open()}else if(['rank','time','log','shop'].includes(d?.view)){view=d.view;render()}connect()}
+function boot(d){render();if(d?.R?.queue?.every(Q)){R=d.R;if(R.state==='fb')R.at++;R.at>=R.queue.length?finish():open()}else{if(Object.hasOwn(NAV,d?.view)){view=d.view;render()}if(!player.asked)showNickname()}connect()}
 hot?.snapshot?.(()=>({R,view}));
-hot?.ready?hot.ready(boot):boot(hot?.data);
+async function begin(){
+ const status=document.createElement('div');
+ status.id='sync-status';status.role='status';status.className='wrap soft';
+ $('#main').before(status);
+ if(account){
+  document.body.inert=true;status.textContent='계정 기록을 불러오는 중이에요.';
+  try{
+   const data=await account.init();
+   if(data){
+    signedIn=true;
+    if(data.progress){S=clean(data.progress);player.name=nickname(data.name);player.asked=true;account.flush()}
+    else{
+     if(!S.rev||!confirm('이 기기의 학습 기록과 닉네임을 새 계정에 복사할까요? 취소하면 빈 계정으로 시작해요.')){
+      S=clean();player.name='';player.asked=false;
+     }
+     S.uid='';save();
+    }
+   }
+  }catch{account=null;alert('계정 연결에 실패했어요. 이 브라우저의 별도 기록으로 시작해요.')}
+  finally{document.body.inert=false}
+ }
+ hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+begin();
 }

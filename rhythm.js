@@ -1,6 +1,6 @@
 // 리듬 모드. 기존 문제 은행(UNITS)의 객관식만 읽어 쓰고, 기존 기록(sillok-quiz-v1)은 읽기만 한다(소리 설정).
 const RHYTHM=(()=>{
-const KEY='sillok-rhythm-v2', COUNT=10, LEAD=4, ANSWER=5, REVEAL=3, NEAR=.17, AHEAD=.13, SPEEDS=[100,120,140];
+const KEY=PROFILES.key('sillok-rhythm-v2'), COUNT=10, LEAD=4, ANSWER=5, REVEAL=3, NEAR=.17, AHEAD=.13, SPEEDS=[100,120,140];
 const LONG=20;    // 이보다 길면 보여 주는 시간이 4박 → 8박
 const TOOLONG=40; // 이보다 길거나 줄바꿈(지문·사료)이 있으면 리듬 모드에서 뺀다
 // 문제 은행의 오답은 정답이 아님을 확인해 둔 것이라 그대로 쓰고,
@@ -40,7 +40,7 @@ const saved=(()=>{let o={};try{o=JSON.parse(localStorage.getItem(KEY))||{}}catch
  const best={};for(const m of MENUS)for(const b of SPEEDS){const v=Math.floor(Number(o.best?.[m.k+'-'+b]));if(v>0&&v<1e6)best[m.k+'-'+b]=v}
  return{best,bpm:SPEEDS.includes(o.bpm)?o.bpm:120,name:nick(o.name),rank:ranks(Array.isArray(o.rank)?o.rank:[]),menu:MENUS.some(m=>m.k===o.menu)?o.menu:'all'}})();
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(saved))}catch{}};
-const muted=()=>{try{return!!JSON.parse(localStorage.getItem('sillok-quiz-v1'))?.mute}catch{return false}};
+const muted=()=>!!PROFILES.read(PROFILES.key('sillok-quiz-v1')).mute;
 const best=(m,b)=>saved.best[m+'-'+b]||0;
 
 /* ---------- 소리: 모두 AudioContext 시각에 예약 ---------- */
@@ -98,14 +98,21 @@ function open(){
 function shell(){const el=$('#rhythm');el.hidden=false;el.className='';document.body.style.overflow='hidden';$('#main').inert=$('header').inert=true;return el}
 let tab=0,ours=ONLINE.on;
 const show=()=>{$('#main').innerHTML=board()};ONLINE.redraw=show;
+function deviceRanks(){
+ return PROFILES.list().flatMap(id=>{
+  if(id===PROFILES.active)return saved.rank;
+  const rows=PROFILES.read(PROFILES.key('sillok-rhythm-v2',id)).rank;
+  return Array.isArray(rows)?ranks(rows):[];
+ }).sort((a,b)=>b.score-a.score);
+}
 function board(){
  const both=ONLINE.on?`<div class="tabs pair">${[[1,'우리 반'],[0,'이 기기']].map(([v,n])=>`<button class="sub" data-rours="${v}" aria-pressed="${!!v===ours}">${n}</button>`).join('')}</div>`:'';
- if(ours){queueMicrotask(ONLINE.load);return`<section class="wrap"><h2>리듬 랭킹</h2>${both}${ONLINE.view(MENUS,SPEEDS,saved.name)}</section>`}
- const list=saved.rank.filter(r=>!tab||r.bpm===tab).slice(0,TOP);
- return `<section class="wrap"><h2>리듬 랭킹</h2><p class="soft">이 기기에서 세운 기록의 순위예요. 가족이나 친구와 번갈아 하며 겨뤄 보세요.</p>${both}
+ if(ours){queueMicrotask(ONLINE.load);return`<section class="wrap"><div class="row"><h2>리듬 랭킹</h2><button class="sub" id="n-speed">신분별 속도 랭킹</button></div>${both}${ONLINE.view(MENUS,SPEEDS,saved.name)}</section>`}
+ const list=deviceRanks().filter(r=>!tab||r.bpm===tab).slice(0,TOP);
+ return `<section class="wrap"><div class="row"><h2>리듬 랭킹</h2><button class="sub" id="n-speed">신분별 속도 랭킹</button></div><p class="soft">이 기기에서 세운 기록의 순위예요. 가족이나 친구와 번갈아 하며 겨뤄 보세요.</p>${both}
  <div class="tabs">${[0,...SPEEDS].map(b=>`<button class="sub" data-rtab="${b}" aria-pressed="${b===tab}">${b?b+' BPM':'모두'}</button>`).join('')}</div>
  ${list.length?`<ol class="board">${list.map((r,i)=>`<li class="g${i+1}"><b>${i+1}</b><div><strong>${esc(r.name||'나그네')}</strong><small class="soft">${MENUS.find(m=>m.k===r.menu).n} · ${r.bpm} BPM${r.day?` · <span style="white-space:nowrap">${r.day.slice(5).split('-').map(Number).join('월 ')}일</span>`:''}</small></div><em>${r.score.toLocaleString()}점</em></li>`).join('')}</ol>`
- :`<div class="hero" style="border-radius:22px;height:260px">${SCENE}</div><h3 style="margin-top:18px">아직 기록이 없어요</h3><p class="soft">배움길에서 리듬 모드를 한 판 하면 여기에 이름이 올라가요.</p>`}</section>`;
+ :`<div class="hero" style="border-radius:22px;height:260px">${scene(4)}</div><h3 style="margin-top:18px">아직 기록이 없어요</h3><p class="soft">배움길에서 리듬 모드를 한 판 하면 여기에 이름이 올라가요.</p>`}</section>`;
 }
 function paint(){
  document.querySelectorAll('[data-rmenu]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rmenu===saved.menu));
@@ -216,8 +223,13 @@ function resume(){
 }
 function finish(){
  const r=run,key=r.menu+'-'+r.bpm,old=best(r.menu,r.bpm),fresh=r.ranked&&r.score>old;if(fresh)saved.best[key]=r.score;
+ if(!ONLINE.on&&!saved.name)saved.name=nick(PROFILES.player().name);
  let mine=null,place=-1;if(r.ranked&&r.score>0){const d=new Date();mine={name:saved.name,score:r.score,menu:r.menu,bpm:r.bpm,day:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
   const all=[...saved.rank,mine].sort((x,y)=>y.score-x.score),same=all.filter(x=>x.bpm===r.bpm);place=same.indexOf(mine);if(place<TOP)saved.rank=all.filter(x=>x.bpm!==r.bpm||same.indexOf(x)<TOP);else mine=null}
+ if(mine){
+  place=deviceRanks().filter(row=>row.bpm===r.bpm).indexOf(mine);
+  if(place<0||place>=TOP)mine=null;
+ }
  store();entry=mine;
  stop();done=r;const el=$('#rhythm');el.style.background=INK[0];
  el.innerHTML=`<div class="r-end"><p class="r-sub">${r.ranked?r.name:'틀린 문제만 다시 (최고 기록에는 넣지 않아요)'} · ${r.bpm} BPM</p><h2>${r.right===r.list.length?'모두 맞혔어요!':'한 판 끝!'}</h2><p class="r-total">${r.score.toLocaleString()}점${fresh?'<span class="r-new">새 최고 기록!</span>':''}</p>

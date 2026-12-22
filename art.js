@@ -1,10 +1,10 @@
-// 신분: 이름, 단계 수(모두 더하면 100), 설명
+// 신분별 단계 수, 첫 승급 보상과 설명
 const RANKS=[
-{n:"천민",steps:5,d:""},
-{n:"평민",steps:30,d:"평민은 농사, 장사, 물건 만들기를 하며 세금을 내던 사람들이에요. 상민이라고도 해요."},
-{n:"중인",steps:20,d:"중인은 의관, 역관처럼 전문 기술로 나랏일을 돕던 사람들이에요. 허준 같은 의관을 떠올려 보세요."},
-{n:"양반",steps:30,d:"양반은 글공부를 하고 과거를 보아 벼슬을 하던 사람들이에요."},
-{n:"왕",steps:15,d:"드디어 왕이에요! 이제 사관이 여러분의 말과 행동을 모두 기록할 거예요."}];
+{n:"천민",steps:3,bonus:0,d:""},
+{n:"평민",steps:10,bonus:30,d:"평민은 농사, 장사, 물건 만들기를 하며 세금을 내던 사람들이에요. 상민이라고도 해요."},
+{n:"중인",steps:5,bonus:50,d:"중인은 의관, 역관처럼 전문 기술로 나랏일을 돕던 사람들이에요. 허준 같은 의관을 떠올려 보세요."},
+{n:"양반",steps:8,bonus:80,d:"양반은 글공부를 하고 과거를 보아 벼슬을 하던 사람들이에요."},
+{n:"왕",steps:4,bonus:120,d:"드디어 왕이에요! 이제 사관이 여러분의 말과 행동을 모두 기록할 거예요."}];
 // 그림: 엽전, 단원 그림, 캐릭터, 일월오봉도 배경
 const COIN=`<svg class="coin" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#a86f0c"/><circle cx="20" cy="19" r="17.5" fill="#f5b829"/><circle cx="20" cy="19" r="14" fill="none" stroke="#a86f0c" stroke-width="1.5"/><path d="M14.500 13.500h11v11h-11z" fill="#fff3cf" stroke="#a86f0c" stroke-width="2"/></svg>`;
 const BIGCOIN=`<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#a86f0c"/><circle cx="50" cy="48" r="45" fill="#f5b829"/><circle cx="50" cy="48" r="38" fill="none" stroke="#a86f0c" stroke-width="2"/><path d="M38 36h24v24H38z" fill="#fff" stroke="#a86f0c" stroke-width="3"/></svg>`;
@@ -22,43 +22,60 @@ mix:`<path d="M22 12h40v52H22z" fill="#fff"/><path d="M18 9h48v7H18zM18 61h48v7H
 const icon=k=>`<svg class="ic" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="40" fill="#a9ccf7"/><g transform="translate(6 6) scale(.85)">${ICON[k]}</g></svg>`;
 
 const ITEMS={
-fan:{n:"부채",p:60,d:"바람도 부치고 멋도 부려요. 접었다 펴는 부채를 '접선'이라고 해요.",a:`<g transform="translate(163 158)"><path d="M0 0-20-42Q0-54 22-41z" fill="#fff" stroke="#8a5426" stroke-width="2"/><path d="M0 0-10-47M0 0 1-50M0 0 12-47" stroke="#8a5426" stroke-width="1.500"/><circle cx="3" cy="-33" r="7" fill="#d3372b"/></g>`,v:"135 98 58 68"},
-magpie:{n:"까치",p:120,d:"좋은 소식을 물어다 준다는 새예요. 어깨에 앉아요.",a:`<g transform="translate(30 116)"><path d="M-22 26 2 4l8 8z" fill="#173f8a"/><ellipse cx="6" cy="8" rx="16" ry="11" fill="#fff"/><path d="M-9 6Q4-10 20 0q-8 14-24 12z" fill="#14233d"/><circle cx="19" cy="-6" r="9" fill="#14233d"/><path d="m27-8 10 4-11 2z" fill="#f5b829"/><circle cx="21" cy="-8" r="1.800" fill="#fff"/></g>`,v:"2 94 72 58"},
-kite:{n:"방패연",p:200,d:"가운데 구멍이 뚫린 우리 연이에요. 이순신이 신호로 썼다는 이야기도 전해져요.",a:`<g><path d="M172 60Q190 110 160 160" fill="none" stroke="#fff" stroke-width="1.500"/><path d="M150 8h40v52h-40z" fill="#fff" stroke="#8a5426"/><path d="M150 8h40v13h-40z" fill="#d3372b"/><path d="M150 47h40v13h-40z" fill="#1b4fa8"/><circle cx="170" cy="34" r="8" fill="#a9ccf7" stroke="#8a5426"/></g>`,v:"140 0 60 70"},
+moon:{n:"달빛 노리개",reward:true,d:"30일 연속 공부하면 받는 특별한 노리개예요.",v:"105 147 45 70",a:`
+ <g transform="translate(125 154)" stroke="#714522" stroke-width="1.6" stroke-linejoin="round">
+ <path d="M0 0v21" stroke="#d19a32" stroke-width="4"/>
+ <path d="M0 29Q-7 40-7 52Q0 56 7 52Q7 40 0 29" fill="#26b3a0"/>
+ <path d="M0 36v17M-2 37l-2 15M2 37l2 15" stroke="#14665c"/>
+ <circle cy="23" r="11" fill="#ffd56b"/><circle cy="23" r="8" fill="#234c83"/>
+ <path d="M2 17A6 6 0 1 0 6 26Q-2 27 2 17" fill="#fff6bf" stroke="none"/>
+ </g>`},
+fan:{n:"부채",p:60,d:"바람도 부치고 멋도 부려요. 접었다 펴는 부채를 '접선'이라고 해요.",a:`
+ <g transform="translate(163 158)" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M0 0-22-37Q0-53 23-37Z" fill="#fff4db" stroke="#775234" stroke-width="2"/>
+  <path d="M0-1-14-41M0-1-7-43M0-1 0-45M0-1 8-43M0-1 15-41" fill="none" stroke="#b38b54" stroke-width="1.3"/>
+  <path d="M-5-9 0 2 6-10" fill="none" stroke="#775234" stroke-width="2"/>
+ </g>`,v:"135 102 58 64"},
+magpie:{n:"까치",p:120,d:"좋은 소식을 물어다 준다는 새예요. 날개를 활짝 펴고 날아요.",a:`
+ <g transform="translate(31 119)">
+  <path d="M-3 8-22 27-19 31 7 14Z" fill="#233958"/>
+  <path d="M2 10Q-22 6-30-29Q-6-21 6-5ZM10 7Q8-17 25-37Q31-12 20 6Z" fill="#223345" stroke="#152234" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M1 5Q-16 0-23-18Q-9-15 3-4ZM13 1Q12-13 23-26Q24-12 18 1Z" fill="#edf1f2"/>
+  <ellipse cx="6" cy="8" rx="14" ry="10" fill="#fff"/>
+  <path d="M-6 7Q-1-6 18-4Q16 9 3 11Z" fill="#192938"/>
+  <circle cx="18" cy="-5" r="8" fill="#192938"/><path d="m25-7 9 3-9 3Z" fill="#d4902f"/><circle cx="20" cy="-7" r="1.5" fill="#fff"/>
+ </g>`,v:"-3 77 73 78"},
+kite:{n:"방패연",p:200,d:"가운데 구멍이 뚫린 우리 연이에요. 줄을 잡고 하늘에 띄워요.",a:`
+ <g>
+  <path d="M176 47C197 82 177 117 150 147" fill="none" stroke="#fff5df" stroke-width="3" stroke-linecap="round"/>
+  <path d="M176 47C197 82 177 117 150 147" fill="none" stroke="#805f35" stroke-width="1.4" stroke-linecap="round"/>
+  <g transform="translate(169 40) rotate(29)" stroke-linejoin="round">
+   <path d="M-9 24C-5 35-20 38-21 49M0 25C7 38-13 41-14 54M9 24C14 39-6 45-7 52" fill="none" stroke="#cda23f" stroke-width="2" stroke-linecap="round"/>
+   <path d="M-20-26H20V26H-20Z M-6 0A6 6 0 1 0 6 0A6 6 0 1 0-6 0Z" fill="#fff2d1" fill-rule="evenodd"/>
+   <path d="M-20 0h14a6 6 0 0 0 1.8 4.2L-20 19Z" fill="#ca6042"/>
+   <path d="M-20 19-4.2 4.2A6 6 0 0 0 0 6v20h-20Z" fill="#365b96"/>
+   <path d="M0 6a6 6 0 0 0 4.2-1.8L20 19v7H0Z" fill="#547e58"/>
+   <path d="M4.2 4.2A6 6 0 0 0 6 0h14v19Z" fill="#dfb744"/>
+   <path d="M-20-26H20V26H-20Z M-6 0A6 6 0 1 0 6 0A6 6 0 1 0-6 0Z" fill="none" stroke="#745637" stroke-width="1.5"/>
+   <path d="M0-26V-6M-20-26-4-4M20-26 4-4" fill="none" stroke="#a18a65" stroke-width="1"/>
+  </g>
+ </g>`,v:"119 3 82 149"},
 tiger:{n:"아기 호랑이",p:400,d:"실록에는 한양에 호랑이가 나타났다는 기록이 여러 번 나와요. 이 녀석은 순해요!",a:`<g transform="translate(34 200)"><path d="M-20 30q-14-8-9-24" fill="none" stroke="#e98a24" stroke-width="7" stroke-linecap="round"/><ellipse cx="0" cy="20" rx="22" ry="17" fill="#f39a32"/><ellipse cx="2" cy="25" rx="11" ry="11" fill="#fff"/><circle cx="-13" cy="-19" r="7" fill="#e98a24"/><circle cx="17" cy="-19" r="7" fill="#e98a24"/><circle cx="2" cy="-6" r="21" fill="#f39a32"/><ellipse cx="2" cy="3" rx="12" ry="8" fill="#fff"/><path d="M-4-24h12M-2-19H6M-19-7h7m-6 6h7M23-7h-7m6 6h-7M-20 17h8m-7 7h7" stroke="#3b2210" stroke-width="3" stroke-linecap="round"/><circle cx="-6" cy="-8" r="2.600"/><circle cx="10" cy="-8" r="2.600"/><path d="M-1-2h6l-3 4z" fill="#d3372b"/><path d="M-10 36h9m6 0h9" stroke="#fff" stroke-width="6" stroke-linecap="round"/></g>`,v:"-4 160 74 82"}
 };
 const CHARM=`<svg viewBox="0 0 60 80" aria-hidden="true"><path d="M12 4h36v72H12z" fill="#f5c93f"/><path d="M17 9h26v62H17z" fill="none" stroke="#d3372b" stroke-width="2"/><path d="M22 18h16M30 18v16M22 34h16l-16 12h16L22 60h16" fill="none" stroke="#d3372b" stroke-width="3.500"/></svg>`;
 
-// 신분별 캐릭터: 0 천민, 1 평민, 2 중인, 3 양반, 4 왕
-function hero(l,items=[],cls=''){
- const C=[["#a77b52","#865e3b","#6e4e35"],["#fbfcff","#cfd9e8","#e4e9f2"],["#3f9c8c","#2c7769","#fbfcff"],["#cfe2ff","#9fbfec","#fbfcff"],["#d3372b","#a3231a","#a3231a"]][l];
- const long=l>1,has=k=>items.includes(k)?ITEMS[k].a:'';
- const robe=long?`<path d="M68 142Q100 128 132 142L148 222Q100 234 52 222z" fill="${C[0]}"/><path d="M112 134 132 142 148 222Q134 227 118 229z" fill="${C[1]}"/>`
-  :`<path d="M72 186h25v38H70zM103 186h25l2 38h-27z" fill="${C[2]}"/><path d="M68 142Q100 128 132 142L138 196Q100 206 62 196z" fill="${C[0]}"/><path d="M114 134 132 142 138 196Q128 200 118 201z" fill="${C[1]}"/>`;
- const arms=`<path d="M72 144Q48 156 45 184l16 5q6-14 18-20z" fill="${C[0]}"/><path d="M128 144Q152 142 166 156l-8 15q-14-6-28-2z" fill="${C[1]}"/><circle cx="52" cy="190" r="8" fill="#ffd9bd"/><circle cx="165" cy="166" r="8" fill="#f7c8a6"/>`;
- const collar=l==4?`<path d="M86 134q14 12 28 0" fill="none" stroke="#fff" stroke-width="5"/><circle cx="100" cy="168" r="17" fill="#f5b829"/><path d="M91 174q-3-12 8-13 10 1 7 8-5 5-9 0m9 6q6 1 8-5" fill="none" stroke="#a3231a" stroke-width="3" stroke-linecap="round"/><path d="M57 198q43 11 86 0" fill="none" stroke="#1d2b48" stroke-width="6"/><path d="M92 196h16v10H92z" fill="#f5b829"/>`
-  :`<path d="M84 134 104 162M116 134 98 158" stroke="${l?'#fff':'#d8b58e'}" stroke-width="7"/><path d="M102 160q-12 8-8 32m8-32q8 10 6 24" stroke="${['#5d3f26','#1b4fa8','#d3372b','#173f8a'][l]}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
- const patch=l==0?`<path d="m72 172 13-2 2 13-13 2zM110 204l11-1 1 12-11 1z" fill="#d8b58e" stroke="#5d3f26" stroke-width="1.500" stroke-dasharray="3 2"/>`:'';
- const feet=l==0?`<path d="M66 228h28M104 228h28" stroke="#d6b25e" stroke-width="9" stroke-linecap="round"/>`:`<path d="M68 230h26M106 230h26" stroke="${l>2?'#1c2538':'#8a6b3c'}" stroke-width="10" stroke-linecap="round"/>`;
- const hat=[
- `<path d="M52 80Q50 42 100 40q50 2 48 40-12-18-48-20-36 2-48 20z" fill="#2a1c17"/><path d="m60 52-9-9 16 3 3-12 11 9 8-12 9 11 12-9 3 11 14-4-4 11 13 1-10 10z" fill="#2a1c17"/><path d="M53 70q47-20 94 0" fill="none" stroke="#e8dcc6" stroke-width="7"/><path d="m146 68 14-7-3 11 8 5-17-1z" fill="#e8dcc6"/>`,
- `<path d="M54 78Q58 52 100 52t46 26q-20-14-46-14T54 78z" fill="#2a1c17"/><path d="M72 58Q72 22 100 22t28 36z" fill="#e6c06a"/><ellipse cx="100" cy="59" rx="62" ry="12" fill="#cf9f42"/><path d="M40 58Q100 40 160 58 100 68 40 58z" fill="#efcf83"/><path d="M73 51q27 9 54 0" stroke="#6e4e35" stroke-width="5" fill="none"/>`,
- `<path d="M54 80Q56 54 100 54t46 26q-20-12-46-12T54 80z" fill="#2a1c17"/><path d="M62 64 68 32q14 4 22-10h20q8 14 22 10l6 32q-38-13-76 0z" fill="#26314a"/><path d="M100 22v35" stroke="#4e5d7e" stroke-width="3"/><path d="M62 64q38-14 76 0" stroke="#4e5d7e" stroke-width="4" fill="none"/>`,
- `<path d="M54 80Q56 56 100 56t46 24q-20-10-46-10T54 80z" fill="#2a1c17"/><path d="M75 56 79 12h42l4 44z" fill="#1d2437"/><ellipse cx="100" cy="12" rx="21" ry="5" fill="#3b4663"/><ellipse cx="100" cy="58" rx="78" ry="13" fill="#1d2437"/><path d="M22 57Q100 36 178 57 100 66 22 57z" fill="#36415d"/><path d="M75 52q25 8 50 0" stroke="#d3372b" stroke-width="4" fill="none"/><path d="M56 80q-4 30 28 50M144 80q4 30-28 50" fill="none" stroke="#f5b829" stroke-width="3" stroke-dasharray="1 6" stroke-linecap="round"/>`,
- `<path d="M54 82Q54 58 100 58t46 24q-20-10-46-10T54 82z" fill="#2a1c17"/><path d="M76 30Q58-2 74-2T96 32zM124 30q18-32 2-32t-22 34z" fill="#2c3654"/><path d="M54 74Q52 46 74 42q4-22 26-22t26 22q22 4 20 32-46-20-92 0z" fill="#1d2437"/><path d="M74 42q26-9 52 0" stroke="#f5b829" stroke-width="4" fill="none"/>`][l];
- const beard=l==3?`<path d="M88 117q6-5 12 0 6-5 12 0M94 127q6 14 12 0z" fill="#2a1c17" stroke="#2a1c17" stroke-width="2"/>`:l==4?`<path d="M86 117q7-6 14 0 7-6 14 0M90 126q10 22 20 0z" fill="#2a1c17" stroke="#2a1c17" stroke-width="2"/>`:'';
- return `<svg class="${cls}" viewBox="0 -4 200 244" role="img" aria-label="${RANKS[l].n} 캐릭터"><ellipse cx="100" cy="232" rx="58" ry="7" fill="#0b2350" opacity=".3"/>${has('kite')}${feet}${robe}${patch}${arms}${collar}
- <circle cx="53" cy="94" r="9" fill="#ffd9bd"/><circle cx="147" cy="94" r="9" fill="#f7c8a6"/><path d="M54 88Q54 52 100 52t46 36q0 50-46 50T54 88z" fill="#ffe0c7"/><path d="M128 60q18 10 18 28 0 40-32 48 20-22 14-76z" fill="#f7cba9"/>
- <ellipse cx="80" cy="96" rx="5" ry="7" fill="#241a18"/><ellipse cx="120" cy="96" rx="5" ry="7" fill="#241a18"/><circle cx="82" cy="93" r="2" fill="#fff"/><circle cx="122" cy="93" r="2" fill="#fff"/><path d="M72 84q8-5 15-1M113 83q8-4 15 1" stroke="#2a1c17" stroke-width="3" fill="none" stroke-linecap="round"/>
- <ellipse cx="69" cy="109" rx="8" ry="5" fill="#ff9e8c"/><ellipse cx="131" cy="109" rx="8" ry="5" fill="#f78d79"/><path d="M91 113q9 11 18 0" fill="#c23a2c" stroke="#8d2a20" stroke-width="2" stroke-linejoin="round"/>${beard}${hat}${has('fan')}${has('magpie')}${has('tiger')}</svg>`;
+// 신분 순서대로 캐릭터와 배경 그림을 맞춘다.
+const RANK_ART=['cheonmin','pyeongmin','jungin','yangban','king'];
+const scene=i=>`<img class="scene scene-${RANK_ART[i]}" src="assets/scenes/${RANK_ART[i]}.jpg" alt="">`;
+function hero(i,items=[],cls=''){
+ const overlay=content=>content?`<svg viewBox="0 0 200 244" aria-hidden="true">${content}</svg>`:'';
+ const equipped=Object.keys(ITEMS).filter(k=>items.includes(k));
+ const fit={fan:'translate(-12 -12) rotate(18 163 158)',magpie:'translate(12 25)'};
+ const item=k=>`<g data-equipped="${k}"${fit[k]?` transform="${fit[k]}"`:''}>${ITEMS[k].a}</g>`;
+ const foreground=equipped.filter(k=>k!=='kite').map(item).join('');
+ const outfit=equipped.length?`, ${equipped.map(k=>ITEMS[k].n).join(', ')} 꾸미기`:'';
+ return `<div class="character ${cls}" role="img" aria-label="${RANKS[i].n} 캐릭터${outfit}">
+ ${overlay(equipped.includes('kite')?item('kite'):'')}
+ <img src="assets/characters/${RANK_ART[i]}.png" alt="" width="400" height="488" draggable="false">
+ ${overlay(foreground)}</div>`;
 }
-const pine=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-6 0Q8-50-6-90 6-120 0-150l10 0Q18-110 8-88 20-50 10 0z" fill="#a8452f"/><g fill="#1c6a55"><ellipse cx="-34" cy="-92" rx="44" ry="17"/><ellipse cx="38" cy="-118" rx="42" ry="17"/><ellipse cx="4" cy="-154" rx="48" ry="20"/></g><g fill="#33927a"><ellipse cx="-38" cy="-97" rx="32" ry="9"/><ellipse cx="34" cy="-123" rx="30" ry="9"/><ellipse cx="0" cy="-160" rx="35" ry="11"/></g></g>`;
-const wave=(y,c,o)=>`<path d="M${-60+o} ${y}${'q15-24 30 0t30 0'.repeat(24)}V440H-60z" fill="${c}"/>`;
-const SCENE=`<svg viewBox="0 0 1200 430" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#1c57ad"/><stop offset="1" stop-color="#8ec3f5"/></linearGradient></defs><path d="M0 0h1200v430H0z" fill="url(#sky)"/>
-<circle cx="800" cy="78" r="38" fill="#e23f2f"/><circle cx="400" cy="78" r="38" fill="#fff"/>
-<path d="M60 340Q120 170 210 150q90 20 150 190zM840 340q60-170 150-190 90 20 150 190z" fill="#4f93c9"/><path d="M210 150q90 20 150 190h-90q-6-120-60-190zM990 150q90 20 150 190h-90q-6-120-60-190z" fill="#3b7bb5"/>
-<path d="M240 350q70-210 170-240 90 30 150 240zM640 350q70-210 150-240 100 30 170 240z" fill="#2f7fa6"/><path d="M410 110q90 30 150 240H450q10-150-40-240zM790 110q100 30 170 240H830q10-150-40-240z" fill="#22668f"/>
-<path d="M400 360Q490 70 600 40q110 30 200 320z" fill="#20739a"/><path d="M600 40q110 30 200 320H650q20-200-50-320z" fill="#175a80"/>
-<path d="M560 82q14 16 10 60M520 160q18 20 12 70M640 100q20 30 18 80M400 150q10 30 4 80M800 150q14 30 10 80" stroke="#8fd0e6" stroke-width="5" fill="none" stroke-linecap="round"/>
-<path d="M312 230q8 50-4 110h16q6-60-2-110zM884 230q8 50-4 110h16q6-60-2-110z" fill="#eaf6ff"/>
-${pine(70,360,1.500)}${pine(1130,360,1.500)}${wave(352,'#dcefff',0)}${wave(368,'#3f8ad6',-25)}${wave(394,'#1f5fb4',8)}<path d="M0 412h1200v20H0z" fill="#173f8a"/></svg>`;
