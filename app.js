@@ -84,8 +84,8 @@ const unitName=i=>i===MIX?'실록 종합 한 판':UNITS[i].name;
 function render(){
  $('#fire').innerHTML=FIRE+`<span aria-label="연속 ${streakNow()}일">${streakNow()}일</span>`;
  $('#purse').innerHTML=COIN+`<span aria-label="상평통보 ${S.coin}닢">${S.coin.toLocaleString()}닢</span>`;
- for(const v of['path','log','shop'])$('#n-'+v).setAttribute('aria-current',v===view);
- $('#main').innerHTML={path:vPath,log:vLog,shop:vShop}[view]();
+ for(const v of['path','rhythm','log','shop'])$('#n-'+v).setAttribute('aria-current',v===view);
+ $('#main').innerHTML={path:vPath,rhythm:RHYTHM.view,log:vLog,shop:vShop}[view]();if(view==='rhythm')RHYTHM.paint();
 }
 function vPath(){
  const g=growNow(),lv=rank(g),l=lv.i,n=nextUnit(),done=S.days[day()]||0,fin=isDone(),{used,lost}=missed(),full=g>=cap(S.begin);
