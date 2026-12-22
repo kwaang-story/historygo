@@ -86,13 +86,16 @@ function schedule(){
 }
 
 /* ---------- 메뉴 화면 ---------- */
-function view(){
- return `<section class="wrap" id="rhythm-home"><h2>리듬 모드</h2><p class="soft">박자에 맞춰 ${COUNT}문제! 문제를 보고 먼저 떠올린 다음, 보기가 나오면 골라요.</p>
- <h3 class="r-h">어떤 문제로 할까요?</h3><div class="path r-menus">${MENUS.map(m=>`<button class="unit" data-rmenu="${m.k}">${icon(m.icon)}<div><h3>${m.n}</h3><span>${m.d}</span><span data-rbest="${m.k}"></span></div></button>`).join('')}</div>
- <h3 class="r-h">빠르기</h3><div class="r-speed">${SPEEDS.map((b,i)=>`<button class="sub" data-rbpm="${b}">${['보통','빠르게','아주 빠르게'][i]}<small>${b} BPM</small></button>`).join('')}</div>
- <button class="go r-go" data-rstart="new">시작하기</button>
- <p class="soft"><small>정답 100점, 박자에 딱 맞추면 50점 더! 연속으로 맞히면 최대 50점을 더 받아요. 엽전과 신분은 배움길에서만 올라요.${muted()?' 지금은 소리가 꺼져 있어요. 기록 화면에서 켤 수 있어요.':''}</small></p></section>`;
+function open(){
+ stop();const el=shell();el.style.background='';
+ el.innerHTML=`<div class="r-set"><div class="r-head"><h2>리듬 모드</h2><button class="sub" id="r-close" aria-label="닫기">✕</button></div>
+ <p class="soft">문제를 보고 먼저 떠올린 다음, 보기가 나오면 박자에 맞춰 골라요.${muted()?' 지금은 소리가 꺼져 있어요. 기록 화면에서 켤 수 있어요.':''}</p>
+ <div class="r-menus">${MENUS.map(m=>`<button data-rmenu="${m.k}">${icon(m.icon)}<span><b>${m.n}</b><small>${m.d}</small><small data-rbest="${m.k}"></small></span></button>`).join('')}</div>
+ <div class="r-speed" role="group" aria-label="빠르기">${SPEEDS.map((b,i)=>`<button data-rbpm="${b}">${['보통','빠르게','아주 빠르게'][i]}<small>${b} BPM</small></button>`).join('')}</div>
+ <button class="go r-go" data-rstart="new">시작하기</button></div>`;
+ paint();el.scrollTop=0;$('.r-go').focus({preventScroll:true});
 }
+function shell(){const el=$('#rhythm');el.hidden=false;el.className='';document.body.style.overflow='hidden';$('#main').inert=$('header').inert=true;return el}
 let tab=0,ours=ONLINE.on;
 const show=()=>{$('#main').innerHTML=board()};ONLINE.redraw=show;
 function board(){
@@ -112,6 +115,26 @@ function paint(){
 
 /* ---------- 한 판 ---------- */
 const INK=['#173f8a','#a8281d','#0f6a5b','#6b2f8a','#944600','#0b5f86','#8c1f55','#4a5310'];
+/* 입체 무대: 눈높이(지평선) 아래에만 그려서 문제 글자와 겹치지 않는다. 길의 줄은 정확히 박자에 앞쪽 선에 닿는다 */
+let cv,cx;
+function sizeStage(){cv=$('#r-road');if(!cv)return;const d=Math.min(2,devicePixelRatio||1);cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;cx=cv.getContext('2d');cx.setTransform(d,0,0,d,0,0)}
+function drawStage(b,goal){ // b: 지금 박, goal: 보기가 나오는 박(금색 줄)
+ if(!cv)return;const W=cv.clientWidth,H=cv.clientHeight,N=1.15,D=9,half=Math.min(W*.44,H*.95),mid=W/2,k=d=>N/(d+N),y=d=>H*.86*k(d),x=(d,s)=>mid+s*half*k(d);
+ cx.clearRect(0,0,W,H);
+ const quad=(a,z,s,t,c)=>{cx.fillStyle=c;cx.beginPath();cx.moveTo(x(z,s),y(z));cx.lineTo(x(z,t),y(z));cx.lineTo(x(a,t),y(a));cx.lineTo(x(a,s),y(a));cx.fill()};
+ const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.25,'rgba(0,0,0,.28)');g.addColorStop(1,'rgba(0,0,0,.42)');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+ const first=Math.floor(b-.6),pulse=b<0?0:Math.exp(-(((b%1)+1)%1)*5);
+ for(let i=first+D;i>=first;i--){const d=i-b,near=Math.max(d,-.6),fade=Math.min(1,(D-d)/4);if(d+1<=-.6)continue;
+  quad(near,d+1,-1,1,`rgba(255,255,255,${(i%2?.1:.24)*fade})`);
+  if(d>-.6){quad(d-.045,d+.045,-1,1,i===goal?'#ffd45e':`rgba(255,255,255,${.75*fade})`);if(d<6)for(const s of[-1,1])lantern(x(d,s*1.13),y(d),H*.62*k(d),i%2?'#2f6fe0':'#e2402f',Math.min(1,(6-d)/2),k(d))}}
+ for(const s of[-1,1])quad(-.6,D-1,s*1.0,s*1.035,'rgba(255,212,94,.85)');
+ cx.globalAlpha=.55+.45*pulse;quad(-.05-.05*pulse,.05+.05*pulse,-1.04,1.04,'#ffd45e');cx.globalAlpha=1;
+}
+function lantern(x,y,h,c,a,k){ // 청사초롱: 기둥 높이가 눈높이를 넘지 않는다
+ const w=h*.34,t=y-h*.98;cx.globalAlpha=a;cx.fillStyle='#3b2413';cx.fillRect(x-1.6*k-.4,t,3.2*k+.8,h*.98);
+ cx.fillStyle=c;cx.fillRect(x-w/2,t+h*.1,w,h*.22);cx.fillStyle=c==='#e2402f'?'#2f6fe0':'#e2402f';cx.fillRect(x-w/2,t+h*.32,w,h*.16);
+ cx.fillStyle='rgba(255,236,170,.55)';cx.fillRect(x-w*.18,t+h*.13,w*.36,h*.32);cx.fillStyle='#ffd45e';cx.fillRect(x-w*.56,t+h*.07,w*1.12,h*.04);cx.fillRect(x-w*.56,t+h*.48,w*1.12,h*.04);cx.globalAlpha=1;
+}
 const FROM=[['0','-90px','0deg'],['110px','0','12deg'],['0','90px','0deg'],['-110px','0','-12deg'],['80px','-80px','25deg'],['-80px','80px','-25deg']];
 let run=null,raf=0,timer=0,last=[];
 const beatNow=()=>run?((run.paused??performance.now())-run.start)/run.ms:0;
@@ -122,11 +145,11 @@ function start(ids){
  const list=ids.map(id=>{const q=quiz(id),P=q[2].length>LONG?8:4,L=P+ANSWER+REVEAL,c={id,q,P,L,from,opts:shuffle([q[3],...(SWAP[id]||q[4])]),done:false};from+=L;return c});
  stop();audioOn();
  run={menu:m.k,name:m.n,bpm:saved.bpm,ms:60000/saved.bpm,ranked,list,beats:from,at:-1,stage:'',score:0,combo:0,max:0,right:0,near:0,miss:[],log:[],paused:null,off:null,next:0,start:performance.now()+400};
- const el=$('#rhythm');el.hidden=false;el.className='';el.style.background=INK[7];document.body.style.overflow='hidden';
- el.innerHTML=`<i class="r-orb" id="r-orb"></i><div class="r-top"><button id="r-pause" aria-label="멈춤">❚❚</button><span id="r-no">준비</span><span id="r-combo"></span><b id="r-score">0점</b></div>
- <div class="r-stage" id="r-stage"><div class="r-count" id="r-count"></div></div><div class="r-info"><div class="r-dots" id="r-dots"></div><div class="r-time" id="r-time" hidden><i id="r-bar"></i></div><p id="r-say" aria-live="polite"></p></div><div class="r-opts" id="r-opts"></div>
+ const el=shell();el.style.background=INK[0];
+ el.innerHTML=`<div class="r-top"><button id="r-pause" aria-label="멈춤">❚❚</button><span id="r-no">준비</span><span id="r-combo"></span><b id="r-score">0점</b></div>
+ <div class="r-stage" id="r-stage"><div class="r-count" id="r-count"></div></div><div class="r-low"><canvas id="r-road" aria-hidden="true"></canvas><div class="r-info"><div class="r-dots" id="r-dots"></div><div class="r-time" id="r-time" hidden><i id="r-bar"></i>${'<u></u>'.repeat(ANSWER-1)}</div><p id="r-say" aria-live="polite"></p></div><div class="r-opts" id="r-opts"></div></div>
  <div class="r-rest" id="r-rest" hidden><h2>잠깐 멈췄어요</h2><button class="go" id="r-resume">계속하기</button><button class="sub" id="r-quit">그만하기</button></div>`;
- $('#main').inert=$('header').inert=true;$('#r-pause').focus({preventScroll:true});
+ sizeStage();drawStage(0);$('#r-pause').focus({preventScroll:true});
  timer=setInterval(schedule,25);raf=requestAnimationFrame(frame);
 }
 function stop(){cancelAnimationFrame(raf);clearInterval(timer);hush();run=null}
@@ -134,7 +157,7 @@ function frame(){
  const r=run;if(!r||r.paused!==null)return;
  raf=requestAnimationFrame(frame);
  const b=beatNow();
- if(!calm.matches)$('#r-orb').style.transform=`scale(${1+(b>0?.09*Math.exp(-(b%1)*5):0)})`;
+ if(!calm.matches){const c=r.list[Math.max(0,r.at)];drawStage(b,c.from+c.P);$('#r-opts').style.transform=`translateY(${b>0?-5*Math.exp(-(b%1)*6):0}px)`}
  if(b<LEAD){const n=b<0?'':LEAD-Math.floor(b),c=$('#r-count');if(c.textContent!==String(n)){c.textContent=n;c.classList.remove('hit');void c.offsetWidth;c.classList.add('hit')}return}
  while(r.at<0||b>=r.list[r.at].from+r.list[r.at].L){
   if(r.at>=0&&!r.list[r.at].done)judge(null);
@@ -178,7 +201,7 @@ function judge(i,gap){ // i가 null이면 시간 초과
 }
 function fit(){ // 글자가 넘치지 않을 때까지 줄인다(움직임의 영향을 받지 않는 크기로 잰다)
  const s=$('#r-stage'),h=s?.querySelector('h2');
- if(h){let z=Math.min(76,innerWidth*.13);const wide=()=>[...h.querySelectorAll('.w')].some(w=>w.offsetWidth>h.clientWidth);do h.style.fontSize=z+'px';while((wide()||h.offsetHeight>s.clientHeight)&&(z-=2)>18)}
+ if(h){let z=Math.min(72,innerWidth*.112);const wide=()=>[...h.querySelectorAll('.w')].some(w=>w.offsetWidth>h.clientWidth);do h.style.fontSize=z+'px';while((wide()||h.offsetHeight>s.clientHeight)&&(z-=2)>18)}
  const o=[...document.querySelectorAll('[data-ropt] span')];
  if(o.length){let z=Math.min(34,innerWidth*.07);do o.forEach(e=>e.style.fontSize=z+'px');while(o.some(e=>e.scrollWidth>e.clientWidth||e.offsetHeight>e.parentNode.clientHeight-10)&&(z-=1)>14)}
 }
@@ -197,18 +220,16 @@ function finish(){
   const all=[...saved.rank,mine].sort((x,y)=>y.score-x.score),same=all.filter(x=>x.bpm===r.bpm);place=same.indexOf(mine);if(place<TOP)saved.rank=all.filter(x=>x.bpm!==r.bpm||same.indexOf(x)<TOP);else mine=null}
  store();entry=mine;
  stop();done=r;const el=$('#rhythm');el.style.background=INK[0];
- el.innerHTML=`<div class="r-end"><h2>${r.right===r.list.length?'모두 맞혔어요!':'한 판 끝!'}</h2><p>${r.ranked?r.name:'틀린 문제만 다시'} · ${r.bpm} BPM</p><p class="r-total">${r.score.toLocaleString()}점</p>${fresh?'<p class="r-new">새 최고 기록!</p>':''}
- ${mine?`<div class="r-name"><label for="r-name">${r.bpm} BPM 랭킹 ${place+1}위! 별명을 적어 주세요</label><input id="r-name" maxlength="8" autocomplete="off" placeholder="나그네" value="${esc(saved.name)}"><small>진짜 이름 대신 별명을 써요. 적는 대로 저장돼요.</small></div>`:''}
- <dl><div><dt>맞힌 수</dt><dd>${r.right}/${r.list.length}</dd></div><div><dt>최고 기록</dt><dd>${best(r.menu,r.bpm).toLocaleString()}점</dd></div><div><dt>최고 연속</dt><dd>${r.max}</dd></div><div><dt>박자 딱!</dt><dd>${r.near}</dd></div></dl>
- <p id="r-class" aria-live="polite"></p>
- ${r.ranked?'':'<p>다시 풀기 점수는 최고 기록에 넣지 않아요.</p>'}
- <div class="r-btns">${r.miss.length?'<button class="go" data-rstart="miss">틀린 문제만 다시</button>':''}<button class="go" data-rstart="new">한 판 더</button><button class="sub" id="r-home">메뉴로</button></div>
- ${r.miss.length?`<h3>틀린 문제 ${r.miss.length}개</h3><ul>${r.miss.map(i=>`<li>${quiz(i)[2].replace(/</g,'&lt;')}<b>${quiz(i)[3]}</b></li>`).join('')}</ul>`:''}</div>`;
+ el.innerHTML=`<div class="r-end"><p class="r-sub">${r.ranked?r.name:'틀린 문제만 다시 (최고 기록에는 넣지 않아요)'} · ${r.bpm} BPM</p><h2>${r.right===r.list.length?'모두 맞혔어요!':'한 판 끝!'}</h2><p class="r-total">${r.score.toLocaleString()}점${fresh?'<span class="r-new">새 최고 기록!</span>':''}</p>
+ <dl><div><dt>맞힌 수</dt><dd>${r.right}/${r.list.length}</dd></div><div><dt>최고 기록</dt><dd>${best(r.menu,r.bpm).toLocaleString()}</dd></div><div><dt>최고 연속</dt><dd>${r.max}</dd></div><div><dt>박자 딱!</dt><dd>${r.near}</dd></div></dl>
+ ${mine?`<div class="r-name"><label for="r-name">랭킹 ${place+1}위!<small>진짜 이름 말고 별명</small></label><input id="r-name" maxlength="8" autocomplete="off" placeholder="나그네" value="${esc(saved.name)}"></div>`:''}<p id="r-class" aria-live="polite"></p>
+ <div class="r-miss" tabindex="0" role="region" aria-label="틀린 문제">${r.miss.length?`<h3>틀린 문제 ${r.miss.length}개</h3><ul>${r.miss.map(i=>`<li>${quiz(i)[2].replace(/</g,'&lt;')}<b>${quiz(i)[3]}</b></li>`).join('')}</ul>`:'<h3>틀린 문제가 없어요. 참 잘했소!</h3>'}</div>
+ <div class="r-btns"><button class="go" data-rstart="new">한 판 더</button>${r.miss.length?'<button class="sub" data-rstart="miss">틀린 문제만 다시</button>':''}<button class="sub" id="r-home">메뉴로</button></div></div>`;
  el.scrollTop=0;el.querySelector('.r-btns button').focus({preventScroll:true});
  if(r.ranked&&r.score>0)ONLINE.submit(r,saved.name,t=>{const e=$('#r-class');if(e&&done===r)e.textContent=t});
 }
 let done=null,entry=null;
-function close(){stop();const el=$('#rhythm');el.hidden=true;el.innerHTML='';document.body.style.overflow='';$('#main').inert=$('header').inert=false;paint();$('[data-rstart]')?.focus({preventScroll:true})}
+function close(){stop();const el=$('#rhythm');el.hidden=true;el.innerHTML='';document.body.style.overflow='';$('#main').inert=$('header').inert=false;$('#to-rhythm')?.focus({preventScroll:true})}
 
 /* ---------- 입력 ---------- */
 document.addEventListener('change',e=>{if(e.target.id==='r-name')ONLINE.rename(saved.name)});
@@ -223,13 +244,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(d.rtab){tab=+d.rtab;show();$(`[data-rtab="${tab}"]`).focus()}
  else if(b.id==='r-pause')pause();
  else if(b.id==='r-resume')resume();
- else if(b.id==='r-quit'||b.id==='r-home')close();
+ else if(b.id==='to-rhythm'||b.id==='r-quit'||b.id==='r-home')open();
+ else if(b.id==='r-close')close();
 });
 document.addEventListener('keydown',e=>{if(!run||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
  if(/^[1-4]$/.test(e.key))answer(e.key-1,e.timeStamp);
  else if(e.key==='Escape'||e.key==='p'){e.preventDefault();run.paused===null?pause():resume()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 addEventListener('pagehide',pause);
-addEventListener('resize',()=>{if(run)fit()});
-return{view,paint,board,get run(){return run},MENUS,pool,SWAP};
+addEventListener('resize',()=>{if(run){sizeStage();drawStage(calm.matches?0:beatNow());fit()}});
+return{board,get run(){return run},MENUS,pool,SWAP};
 })();
