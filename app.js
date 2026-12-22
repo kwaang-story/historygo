@@ -199,13 +199,35 @@ function vPath(){
  const daily=`오늘 첫 판을 마치면 학습 보상 ${DAILY_REWARD}닢!`;
  const next=STEP-g%STEP;
  const tell=fin?`${DAYS}단계 도전을 완주했어요!`:done?(full?'오늘 오를 만큼 다 올랐어요. 내일 또 만나요!':`다음 단계까지 ${next}닢`):lost?`${lost}일 빠져서 ${rank(S.grow).n>lv.n?`${rank(S.grow).n-lv.n}단계 내려갔어요`:'연속 기록이 끊겼어요'}. 다시 올라가 봐요!`:used?'빠진 날은 부적이 지켜 주었어요. 오늘도 한 판!':daily;
- return `<div class="hero">${scene(l)}${hero(l,S.wear,'me')}<div class="call"><small class="who-playing">${player.name?esc(player.name)+' · ':''}${DAYS}단계 도전 ${dayNo(S.begin)}일째</small><h2>나는 ${lv.name}!</h2><div class="bar"><i style="width:${pc}%"></i></div>
- <small class="${lost&&!done&&!fin?'warn':''}">${tell}</small>
- <div class="two-go"><button class="go" data-unit="${n}">${done?'5분 더 풀기':'오늘의 5분'}</button><button class="sub" id="to-rhythm">리듬 모드</button></div></div></div>
- <div class="ranks"><ol class="wrap">${RANKS.map((r,i)=>`<li class="${i<=l?'on':''} ${i===l?'now':''}">${hero(i)}<b>${r.n}</b><small>1~${r.steps}단계</small></li>`).join('')}</ol><div class="wrap"><div class="road" role="img" aria-label="${DAYS}단계 중 ${lv.n}단계">${RANKS.map((r,i)=>`<div style="flex:${r.steps}"><i style="width:${i<l?100:i>l?0:lv.k/r.steps*100}%"></i></div>`).join('')}</div><p class="row"><span>${DAYS}단계 중 <b>${lv.n}단계</b></span><button class="puzzle-link" id="n-puzzle">명화 퍼즐</button>${fin?`<button class="sub" id="anew">새 도전 시작하기</button>`:`<span>하루 최대 2단계</span>`}</p></div></div>
- <section class="wrap"><h2>실록 배움길</h2><p class="soft">한 판은 5분, 최대 ${ROUND}문제예요. 80% 이상 맞히면 별을 하나 받아요.</p>
- <div class="path">${[...UNITS,{name:unitName(MIX),kings:'모든 시대',years:'1392~1863',icon:'mix'}].map((u,i)=>`<button class="unit ${i===n?'next':''}" data-unit="${i}">${icon(u.icon)}<div><h3>${u.name}${i===n?'<em>다음 차례</em>':''}</h3><span>${u.kings}</span><span>${u.years}년</span>${starRow(S.stars[i]||0)}</div></button>`).join('')}</div>
- <p class="soft" style="margin-top:20px"><small>신분 오르기는 놀이예요. 실제 조선에서는 태어난 집안에 따라 신분이 정해져 바꾸기가 아주 어려웠어요.</small></p></section>`;
+ const units=[...UNITS,{name:unitName(MIX),kings:'모든 시대',years:'1392~1863',icon:'mix'}];
+ return `<section class="wrap sum"><div class="call"><div class="row"><small class="who-playing">${player.name?esc(player.name)+' · ':''}${DAYS}단계 도전 ${dayNo(S.begin)}일째</small><small>${DAYS}단계 중 <b>${lv.n}단계</b></small></div><h2 class="j">나는 ${lv.name}!</h2><div class="bar"><i style="width:${pc}%"></i></div>
+ <small class="${lost&&!done&&!fin?'warn':''}">${tell}</small></div>
+ <div class="extra"><button class="sub" id="to-rhythm">리듬 모드</button><button class="sub" id="n-puzzle">명화 퍼즐</button>${fin?'<button class="sub" id="anew">새 도전 시작하기</button>':''}</div></section>
+ <section class="map land${l}" aria-label="실록 배움길">${pathLand(units.length,n)}<ol class="path">${units.map((u,i)=>pathNode(u,i,n,l,done)).join('')}</ol></section>
+ <section class="wrap soft"><p><small>한 판은 5분, 최대 ${ROUND}문제예요. 80% 이상 맞히면 별을 하나 받아요.</small></p><p><small>신분 오르기는 놀이예요. 실제 조선에서는 태어난 집안에 따라 신분이 정해져 바꾸기가 아주 어려웠어요.</small></p></section>`;
+}
+// 배움길: 짝수는 왼쪽, 홀수는 오른쪽. 지금 할 시대(NOW)만 키가 크고 그 자리에 내 캐릭터가 선다
+const STOP=112,NOW=286,TOP=26,SIDE=[25,75];
+function pathLand(count,n){
+ const H=TOP+STOP*(count-1)+NOW+40,at=[];
+ for(let i=0,y=TOP;i<count;i++){at.push([SIDE[i%2],y+(i===n?NOW-94:STOP/2)]);y+=i===n?NOW:STOP}
+ let hills='';
+ for(let i=0,y=150;y<H;i++,y+=128)hills+=`<path class="h${i%3}" d="M0 ${y+20}C${i%2?'14 '+(y-30)+' 34 '+(y-34)+' 52 '+(y+8)+'S84 '+(y+34)+' 100 '+(y-14):'16 '+(y+36)+' 30 '+(y+26)+' 48 '+(y-4)+'S82 '+(y-40)+' 100 '+(y+12)}V${H}H0Z"/>`;
+ const line=`M${at[0]}`+at.slice(1).map(([x,y],i)=>{const [a,b]=at[i],m=(y-b)*.55;return `C${a} ${b+m} ${x} ${y-m} ${x} ${y}`}).join('');
+ return `<svg class="land" viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true">${hills}</svg><i class="sun"></i><svg class="way" viewBox="0 0 100 ${H}" preserveAspectRatio="none" style="height:${H}px" aria-hidden="true"><path d="${line}"/><path class="dash" d="${line}"/></svg>`;
+}
+const TREE='<svg class="tree" viewBox="0 0 40 60" aria-hidden="true"><path d="M17 34h6v24h-6z"/><ellipse cx="20" cy="22" rx="18" ry="21"/></svg>';
+function pathNode(u,i,n,l,done){
+ const stars=S.stars[i]||0,label=`<b>${u.name}</b><small>${u.kings}</small>`;
+ if(i===n)return `<li class="now ${i%2?'r':''}"><div class="stand">${hero(l,S.wear,'me')}</div><div class="say">${label}<small>${u.years}년</small>${starRow(stars)}</div><button class="go" data-unit="${i}" id="go-now">${done?'5분 더 풀기':'오늘의 5분 시작'}</button></li>`;
+ return `<li class="${i%2?'r':''} ${stars?'':'new'}">${TREE}<button class="stop" data-unit="${i}"><span class="disc">${icon(u.icon)}</span><span class="tagline">${label}${starRow(stars)}</span></button></li>`;
+}
+// 지금 할 시대가 첫 화면에 안 보이면 그 자리로 옮긴다
+function seeNow(){
+ scrollTo(0,0);
+ const b=view==='path'&&$('#go-now');if(!b)return;
+ const nav=$('nav'),bottom=getComputedStyle(nav).position==='fixed'?innerHeight-nav.offsetHeight-34:innerHeight-12;
+ if(b.getBoundingClientRect().bottom>bottom)scrollTo(0,b.closest('li').getBoundingClientRect().top-STOP);
 }
 function vTime(){
  return `<section class="wrap"><h2>조선 연표</h2><p class="soft" style="margin-bottom:18px">퀴즈에 나오는 큰 사건을 일어난 순서대로 모았어요.</p>${UNITS.map((u,i)=>`<div class="era"><div class="who">${icon(u.icon)}<div><h3>${u.name}</h3><small class="soft">${u.kings}<br>${u.years}년</small></div></div><ol>${TIMELINE[i].map(([y,t])=>`<li><b>${y}년</b><span>${t}</span></li>`).join('')}</ol><button class="sub" data-unit="${i}">이 시대 문제 풀기</button></div>`).join('')}</section>`;
@@ -229,6 +251,10 @@ function bonuses(first){
  return {coins,gifts};
 }
 const answer=q=>q[1]==='c'?q[3]:q[1]==='o'?(q[3]?'O':'X'):q[1]==='s'?q[3].join(' → '):q[3].map(p=>p.join(' – ')).join(', ');
+function ladder(){
+ const lv=rank(growNow()),l=lv.i;
+ return `<div class="ranks"><ol>${RANKS.map((r,i)=>`<li class="${i<=l?'on':''} ${i===l?'now':''}">${hero(i)}<b>${r.n}</b><small>1~${r.steps}단계</small></li>`).join('')}</ol><div class="road" role="img" aria-label="${DAYS}단계 중 ${lv.n}단계">${RANKS.map((r,i)=>`<div style="flex:${r.steps}"><i style="width:${i<l?100:i>l?0:lv.k/r.steps*100}%"></i></div>`).join('')}</div><p class="row"><span>${DAYS}단계 중 <b>${lv.n}단계</b></span><span>하루 최대 2단계</span></p></div>`;
+}
 function vLog(){
  const now=new Date(),m=new Date(now.getFullYear(),now.getMonth()+month,1),y=m.getFullYear(),mo=m.getMonth(),len=new Date(y,mo+1,0).getDate();
  let c='일월화수목금토'.split('').map(d=>`<div class="h">${d}</div>`).join('')+'<div></div>'.repeat(m.getDay());
@@ -238,6 +264,7 @@ function vLog(){
  return `<section class="wrap"><div class="row"><h2>나의 기록</h2><button class="sub" id="mute">${S.mute?'소리 켜기':'소리 끄기'}</button></div>
  ${canSwitch()?`<div class="row profile-bar">${hero(rank(growNow()).i,S.wear)}<strong>${esc(player.name)||'나그네'}</strong><button class="sub" id="switch-user">사용자 바꾸기</button></div>`:''}
  <div class="nums"><div><b>${attendance()}</b>누적 출석</div><div><b>${streakNow()}</b>연속 일수</div><div><b>${S.best}</b>최고 연속</div><div><b>${plays}</b>푼 판</div></div>
+ ${ladder()}
  ${summaryPanel()}
  <div class="two"><div><div class="row"><button class="sub" id="prev" aria-label="이전 달">◀</button><h3>${y}년 ${mo+1}월</h3><button class="sub" id="next" aria-label="다음 달" ${month>=0?'disabled':''}>▶</button></div><div class="cal">${c}</div></div>
  <div><h3>무엇을 잘 알고 있나요?</h3>${cat.map(([k,p,b])=>`<div class="skill"><div class="row"><span>${k}</span><span>${b?`정답률 ${p}%`:'아직 기록이 없어요'}</span></div><div class="bar"><i style="width:${p}%"></i></div></div>`).join('')}
@@ -478,12 +505,12 @@ function finish(){
  ${miss.length?`<ul>${miss.map(i=>`<li>${Q(i)[2]}<br><b style="color:var(--ok)">${answer(Q(i))}</b></li>`).join('')}</ul>`:''}
  <button class="go" id="home" style="margin-top:14px">돌아가기</button></div></div>`;$('#home').focus({preventScroll:true});
 }
-function close(){clearInterval(tick);R=null;$('#play').hidden=true;$('#play').innerHTML='';document.body.style.overflow='';render()}
+function close(){clearInterval(tick);R=null;$('#play').hidden=true;$('#play').innerHTML='';document.body.style.overflow='';render();seeNow()}
 
 /* ---------- 누르기와 자판 ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(b.id==='n-rank-board'){view='rank';render();scrollTo(0,0)}
- else if(b.id.startsWith('n-')){view=b.id.slice(2);month=0;if(view==='speed'){if(!signedIn)player=readPlayer();speedRank=rank(growNow()).i}render();scrollTo(0,0)}
+ if(b.id==='n-rank-board'){view='rank';render();seeNow()}
+ else if(b.id.startsWith('n-')){view=b.id.slice(2);month=0;if(view==='speed'){if(!signedIn)player=readPlayer();speedRank=rank(growNow()).i}render();seeNow()}
  else if(d.unit)start(['wrong','frequent'].includes(d.unit)?d.unit:+d.unit);
  else if(d.c||d.s||d.m)tap(b);
  else if(b.id==='check')checkOrder();
@@ -492,7 +519,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(b.id==='q-stay')$('#quit').close();
  else if(b.id==='q-leave'){$('#quit').close();close()}
  else if(b.id==='home')close();
- else if(b.id==='reward-puzzle'){view='puzzle';close();scrollTo(0,0)}
+ else if(b.id==='reward-puzzle'){view='puzzle';close();seeNow()}
  else if(b.id==='switch-user')showProfiles();
  else if(b.id==='profile-close')$('#profile-dialog').close();
  else if(b.id==='profile-add')showNickname(true);
@@ -500,7 +527,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(b.id==='edit-name'||b.id==='profile-rename'){$('#profile-dialog').close();showNickname()}
  else if(b.id==='later-name')$('#nickname-dialog').close();
  else if(b.id==='prev'||b.id==='next'){month+=b.id==='prev'?-1:1;render()}
- else if(b.id==='anew'){S.grow=0;S.promoted=0;S.puzzleStage=0;S.begin=S.days[day()]?day():'';save();render();scrollTo(0,0)}
+ else if(b.id==='anew'){S.grow=0;S.promoted=0;S.puzzleStage=0;S.begin=S.days[day()]?day():'';save();render();seeNow()}
  else if(b.id==='mute'){S.mute=!S.mute;save();render()}
  else if(d.buy){
   const k=d.buy,price=k==='charm'?80:ITEMS[k]?.p;
@@ -540,7 +567,7 @@ document.addEventListener('keydown',e=>{if(!R||$('#quit').open||e.repeat||e.ctrl
  else if(/^[oxOX]$/.test(e.key)&&cur.q[1]==='o')tap(document.querySelector(`[data-c="${/o/i.test(e.key)?0:1}"]`));
  else if(e.key==='Escape')$('#quit').showModal()});
 const hot=window.claude?.hot;
-function boot(d){render();if(d?.R?.queue?.every(Q)){R=d.R;if(R.state==='fb')R.at++;R.at>=R.queue.length?finish():open()}else{if(Object.hasOwn(NAV,d?.view)){view=d.view;render()}if(!player.asked)showNickname()}connect()}
+function boot(d){render();seeNow();if(d?.R?.queue?.every(Q)){R=d.R;if(R.state==='fb')R.at++;R.at>=R.queue.length?finish():open()}else{if(Object.hasOwn(NAV,d?.view)){view=d.view;render()}if(!player.asked)showNickname()}connect()}
 hot?.snapshot?.(()=>({R,view}));
 async function begin(){
  const status=document.createElement('div');
