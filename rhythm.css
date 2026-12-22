@@ -30,3 +30,8 @@
 @media(prefers-reduced-motion:reduce){.r-stage.out{transform:none}.r-opts button,.r-opts button:active:not(:disabled),.r-opts .bad{transform:none}}
 .r-name{background:#fff;color:#14233d;border-radius:18px;padding:14px;margin:16px 0}.r-name label{display:block;font:20px Jua,sans-serif}.r-name input{width:100%;margin:8px 0 4px;padding:10px;border:2px solid #173f8a;border-radius:12px;font:22px Jua,sans-serif;text-align:center;color:#14233d;background:#fff;user-select:text;-webkit-user-select:text}
 #rhythm-home{border-top:2px solid var(--line);max-width:1008px;padding-inline:0}@media(max-width:1040px){#rhythm-home{margin-inline:16px}}
+/* 우리 반 랭킹 */
+.tabs.pair{grid-template-columns:1fr 1fr}.tabs.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.class-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.class-top div{margin-right:auto}.class-top b{display:block;font:34px/1.1 Jua,sans-serif;font-weight:400;letter-spacing:.08em}
+.class-in{background:var(--tint);border-radius:22px;padding:22px;display:grid;gap:12px}.class-in h3{font-size:24px}#c-form{display:flex;flex-wrap:wrap;gap:12px}#c-form input{flex:1 1 180px;font:28px Jua,sans-serif;letter-spacing:.15em;text-align:center;text-transform:uppercase;padding:10px;border:2px solid var(--blue);border-radius:14px;background:var(--card);color:var(--ink)}#c-form .go{flex:1 1 140px}#c-say{color:var(--no);font-weight:700;min-height:1.5em}
+.board .me{outline:3px solid var(--red);outline-offset:-3px;border-radius:16px}.mine{background:var(--red);color:#fff;font-size:14px;border-radius:7px;padding:1px 7px}.r-side{text-align:right}.r-side button{display:block;margin:4px 0 0 auto;font-size:14px;padding:4px 10px}

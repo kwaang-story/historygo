@@ -1,0 +1,26 @@
+name = "historygo-rank"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+# 게임이 열리는 주소. 여러 개면 쉼표로 잇는다.
+ALLOW = "https://kwaang-story.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "historygo-rank"
+database_id = "여기에-데이터베이스-ID"
+
+# 한 곳에서 너무 자주 부르는 것을 막는다(1분 기준). 학교는 한 인터넷 주소를 함께 쓰므로 넉넉하게 둔다.
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "1001"
+simple = { limit = 300, period = 60 }
+
+[[ratelimits]]
+name = "MAKE_LIMIT"
+namespace_id = "1002"
+simple = { limit = 60, period = 60 }
+
+[triggers]
+crons = ["17 18 * * *"]

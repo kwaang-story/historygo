@@ -93,10 +93,13 @@ function view(){
  <button class="go r-go" data-rstart="new">시작하기</button>
  <p class="soft"><small>정답 100점, 박자에 딱 맞추면 50점 더! 연속으로 맞히면 최대 50점을 더 받아요. 엽전과 신분은 배움길에서만 올라요.${muted()?' 지금은 소리가 꺼져 있어요. 기록 화면에서 켤 수 있어요.':''}</small></p></section>`;
 }
-let tab=0;
+let tab=0,ours=ONLINE.on;
+const show=()=>{$('#main').innerHTML=board()};ONLINE.redraw=show;
 function board(){
+ const both=ONLINE.on?`<div class="tabs pair">${[[1,'우리 반'],[0,'이 기기']].map(([v,n])=>`<button class="sub" data-rours="${v}" aria-pressed="${!!v===ours}">${n}</button>`).join('')}</div>`:'';
+ if(ours){queueMicrotask(ONLINE.load);return`<section class="wrap"><h2>리듬 랭킹</h2>${both}${ONLINE.view(MENUS,SPEEDS,saved.name)}</section>`}
  const list=saved.rank.filter(r=>!tab||r.bpm===tab).slice(0,TOP);
- return `<section class="wrap"><h2>리듬 랭킹</h2><p class="soft">이 기기에서 세운 기록의 순위예요. 가족이나 친구와 번갈아 하며 겨뤄 보세요.</p>
+ return `<section class="wrap"><h2>리듬 랭킹</h2><p class="soft">이 기기에서 세운 기록의 순위예요. 가족이나 친구와 번갈아 하며 겨뤄 보세요.</p>${both}
  <div class="tabs">${[0,...SPEEDS].map(b=>`<button class="sub" data-rtab="${b}" aria-pressed="${b===tab}">${b?b+' BPM':'모두'}</button>`).join('')}</div>
  ${list.length?`<ol class="board">${list.map((r,i)=>`<li class="g${i+1}"><b>${i+1}</b><div><strong>${esc(r.name||'나그네')}</strong><small class="soft">${MENUS.find(m=>m.k===r.menu).n} · ${r.bpm} BPM${r.day?` · <span style="white-space:nowrap">${r.day.slice(5).split('-').map(Number).join('월 ')}일</span>`:''}</small></div><em>${r.score.toLocaleString()}점</em></li>`).join('')}</ol>`
  :`<div class="hero" style="border-radius:22px;height:260px">${SCENE}</div><h3 style="margin-top:18px">아직 기록이 없어요</h3><p class="soft">배움길에서 리듬 모드를 한 판 하면 여기에 이름이 올라가요.</p>`}</section>`;
@@ -118,7 +121,7 @@ function start(ids){
  let from=LEAD;
  const list=ids.map(id=>{const q=quiz(id),P=q[2].length>LONG?8:4,L=P+ANSWER+REVEAL,c={id,q,P,L,from,opts:shuffle([q[3],...(SWAP[id]||q[4])]),done:false};from+=L;return c});
  stop();audioOn();
- run={menu:m.k,name:m.n,bpm:saved.bpm,ms:60000/saved.bpm,ranked,list,beats:from,at:-1,stage:'',score:0,combo:0,max:0,right:0,near:0,miss:[],paused:null,off:null,next:0,start:performance.now()+400};
+ run={menu:m.k,name:m.n,bpm:saved.bpm,ms:60000/saved.bpm,ranked,list,beats:from,at:-1,stage:'',score:0,combo:0,max:0,right:0,near:0,miss:[],log:[],paused:null,off:null,next:0,start:performance.now()+400};
  const el=$('#rhythm');el.hidden=false;el.className='';el.style.background=INK[7];document.body.style.overflow='hidden';
  el.innerHTML=`<i class="r-orb" id="r-orb"></i><div class="r-top"><button id="r-pause" aria-label="멈춤">❚❚</button><span id="r-no">준비</span><span id="r-combo"></span><b id="r-score">0점</b></div>
  <div class="r-stage" id="r-stage"><div class="r-count" id="r-count"></div></div><div class="r-info"><div class="r-dots" id="r-dots"></div><div class="r-time" id="r-time" hidden><i id="r-bar"></i></div><p id="r-say" aria-live="polite"></p></div><div class="r-opts" id="r-opts"></div>
@@ -164,7 +167,7 @@ function answer(i,ts){
  judge(i,Math.abs(x-Math.round(x)));
 }
 function judge(i,gap){ // i가 null이면 시간 초과
- const r=run,c=r.list[r.at],ok=i!==null&&c.opts[i]===c.q[3];c.done=true;let say;
+ const r=run,c=r.list[r.at],ok=i!==null&&c.opts[i]===c.q[3];c.done=true;r.log.push(ok?gap<=NEAR?2:1:0);let say;
  if(ok){r.combo++;r.right++;r.max=Math.max(r.max,r.combo);const near=gap<=NEAR,plus=Math.min(50,(r.combo-1)*10),p=100+(near?50:0)+plus;if(near)r.near++;r.score+=p;
   say=`정답! +${p}점${near?' 박자까지 딱!':''}`}
  else{r.combo=0;r.miss.push(c.id);say=i===null?'시간 초과!':'아쉬워요!'}
@@ -197,15 +200,18 @@ function finish(){
  el.innerHTML=`<div class="r-end"><h2>${r.right===r.list.length?'모두 맞혔어요!':'한 판 끝!'}</h2><p>${r.ranked?r.name:'틀린 문제만 다시'} · ${r.bpm} BPM</p><p class="r-total">${r.score.toLocaleString()}점</p>${fresh?'<p class="r-new">새 최고 기록!</p>':''}
  ${mine?`<div class="r-name"><label for="r-name">${r.bpm} BPM 랭킹 ${place+1}위! 별명을 적어 주세요</label><input id="r-name" maxlength="8" autocomplete="off" placeholder="나그네" value="${esc(saved.name)}"><small>진짜 이름 대신 별명을 써요. 적는 대로 저장돼요.</small></div>`:''}
  <dl><div><dt>맞힌 수</dt><dd>${r.right}/${r.list.length}</dd></div><div><dt>최고 기록</dt><dd>${best(r.menu,r.bpm).toLocaleString()}점</dd></div><div><dt>최고 연속</dt><dd>${r.max}</dd></div><div><dt>박자 딱!</dt><dd>${r.near}</dd></div></dl>
+ <p id="r-class" aria-live="polite"></p>
  ${r.ranked?'':'<p>다시 풀기 점수는 최고 기록에 넣지 않아요.</p>'}
  <div class="r-btns">${r.miss.length?'<button class="go" data-rstart="miss">틀린 문제만 다시</button>':''}<button class="go" data-rstart="new">한 판 더</button><button class="sub" id="r-home">메뉴로</button></div>
  ${r.miss.length?`<h3>틀린 문제 ${r.miss.length}개</h3><ul>${r.miss.map(i=>`<li>${quiz(i)[2].replace(/</g,'&lt;')}<b>${quiz(i)[3]}</b></li>`).join('')}</ul>`:''}</div>`;
  el.scrollTop=0;el.querySelector('.r-btns button').focus({preventScroll:true});
+ if(r.ranked&&r.score>0)ONLINE.submit(r,saved.name,t=>{const e=$('#r-class');if(e&&done===r)e.textContent=t});
 }
 let done=null,entry=null;
 function close(){stop();const el=$('#rhythm');el.hidden=true;el.innerHTML='';document.body.style.overflow='';$('#main').inert=$('header').inert=false;paint();$('[data-rstart]')?.focus({preventScroll:true})}
 
 /* ---------- 입력 ---------- */
+document.addEventListener('change',e=>{if(e.target.id==='r-name')ONLINE.rename(saved.name)});
 document.addEventListener('input',e=>{if(e.target.id==='r-name'&&entry){entry.name=saved.name=nick(e.target.value);store()}});
 document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('[data-ropt]');if(b&&e.button===0)answer(+b.dataset.ropt,e.timeStamp)});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -213,7 +219,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(d.rmenu){saved.menu=d.rmenu;store();paint()}
  else if(d.rbpm){saved.bpm=+d.rbpm;store();paint()}
  else if(d.rstart)start(d.rstart==='miss'?shuffle(done.miss):null);
- else if(d.rtab){tab=+d.rtab;$('#main').innerHTML=board();$(`[data-rtab="${tab}"]`).focus()}
+ else if(d.rours){ours=d.rours==='1';show()}
+ else if(d.rtab){tab=+d.rtab;show();$(`[data-rtab="${tab}"]`).focus()}
  else if(b.id==='r-pause')pause();
  else if(b.id==='r-resume')resume();
  else if(b.id==='r-quit'||b.id==='r-home')close();
