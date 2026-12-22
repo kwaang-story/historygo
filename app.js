@@ -200,14 +200,14 @@ function vPath(){
  const next=STEP-g%STEP;
  const tell=fin?`${DAYS}단계 도전을 완주했어요!`:done?(full?'오늘 오를 만큼 다 올랐어요. 내일 또 만나요!':`다음 단계까지 ${next}닢`):lost?`${lost}일 빠져서 ${rank(S.grow).n>lv.n?`${rank(S.grow).n-lv.n}단계 내려갔어요`:'연속 기록이 끊겼어요'}. 다시 올라가 봐요!`:used?'빠진 날은 부적이 지켜 주었어요. 오늘도 한 판!':daily;
  const units=[...UNITS,{name:unitName(MIX),kings:'모든 시대',years:'1392~1863',icon:'mix'}];
- return `<section class="wrap sum"><div class="call"><div class="row"><small class="who-playing">${player.name?esc(player.name)+' · ':''}${DAYS}단계 도전 ${dayNo(S.begin)}일째</small><small>${DAYS}단계 중 <b>${lv.n}단계</b></small></div><h2 class="j">나는 ${lv.name}!</h2><div class="bar"><i style="width:${pc}%"></i></div>
+ return `<section class="wrap sum"><div class="call"><div class="row"><h2 class="j">나는 ${lv.name}!</h2><small class="who-playing">${player.name?esc(player.name)+'<br>':''}${DAYS}단계 도전 ${dayNo(S.begin)}일째</small></div><div class="bar"><i style="width:${pc}%"></i></div>
  <small class="${lost&&!done&&!fin?'warn':''}">${tell}</small></div>
  <div class="extra"><button class="sub" id="to-rhythm">리듬 모드</button><button class="sub" id="n-puzzle">명화 퍼즐</button>${fin?'<button class="sub" id="anew">새 도전 시작하기</button>':''}</div></section>
- <section class="map land${l}" aria-label="실록 배움길">${pathLand(units.length,n)}<ol class="path">${units.map((u,i)=>pathNode(u,i,n,l,done)).join('')}</ol></section>
+ <section class="map land${l}" aria-labelledby="path-title">${pathLand(units.length,n)}<div class="path-head"><h2 id="path-title">실록 배움길</h2><p>원하는 시대를 눌러도 돼요</p></div><ol class="path">${units.map((u,i)=>pathNode(u,i,n,l,done)).join('')}</ol></section>
  <section class="wrap soft"><p><small>한 판은 5분, 최대 ${ROUND}문제예요. 80% 이상 맞히면 별을 하나 받아요.</small></p><p><small>신분 오르기는 놀이예요. 실제 조선에서는 태어난 집안에 따라 신분이 정해져 바꾸기가 아주 어려웠어요.</small></p></section>`;
 }
 // 배움길: 짝수는 왼쪽, 홀수는 오른쪽. 지금 할 시대(NOW)만 키가 크고 그 자리에 내 캐릭터가 선다
-const STOP=112,NOW=286,TOP=26,SIDE=[25,75];
+const STOP=112,NOW=286,TOP=66,SIDE=[25,75];
 function pathLand(count,n){
  const H=TOP+STOP*(count-1)+NOW+40,at=[];
  for(let i=0,y=TOP;i<count;i++){at.push([SIDE[i%2],y+(i===n?NOW-94:STOP/2)]);y+=i===n?NOW:STOP}
@@ -227,7 +227,7 @@ function seeNow(){
  scrollTo(0,0);
  const b=view==='path'&&$('#go-now');if(!b)return;
  const nav=$('nav'),bottom=getComputedStyle(nav).position==='fixed'?innerHeight-nav.offsetHeight-34:innerHeight-12;
- if(b.getBoundingClientRect().bottom>bottom)scrollTo(0,b.closest('li').getBoundingClientRect().top-STOP);
+ if(b.getBoundingClientRect().bottom>bottom)scrollTo(0,b.closest('li').getBoundingClientRect().top-STOP-54);
 }
 function vTime(){
  return `<section class="wrap"><h2>조선 연표</h2><p class="soft" style="margin-bottom:18px">퀴즈에 나오는 큰 사건을 일어난 순서대로 모았어요.</p>${UNITS.map((u,i)=>`<div class="era"><div class="who">${icon(u.icon)}<div><h3>${u.name}</h3><small class="soft">${u.kings}<br>${u.years}년</small></div></div><ol>${TIMELINE[i].map(([y,t])=>`<li><b>${y}년</b><span>${t}</span></li>`).join('')}</ol><button class="sub" data-unit="${i}">이 시대 문제 풀기</button></div>`).join('')}</section>`;
