@@ -230,6 +230,9 @@ dialog{border:0;border-radius:22px;background:var(--card);color:var(--ink);paddi
 .pop{animation:p .35s}@keyframes p{0%{transform:scale(.94)}60%{transform:scale(1.03)}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .ledger{margin:22px 0;padding:20px;border:1px solid var(--line);border-radius:20px;background:var(--card)}
 .ledger .row,.controls{display:flex;flex-wrap:wrap;gap:8px}
+.ledger .snapshot{display:grid;grid-template-columns:1fr auto;align-items:center;padding:12px 0;border-top:1px solid var(--line);font-size:14px}
+.ledger .snapshot small{margin:4px 0 0}
+#storage-panel h3{margin-top:14px}
 .ledger strong,.ledger dd{color:var(--blue)}
 .ledger dl,.gifts{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:14px 0}
 .ledger dl div,.gifts div{text-align:center;background:var(--tint);padding:10px 3px;border-radius:12px;font-size:14px}

@@ -69,29 +69,124 @@ function clean(o){ // 저장된 값은 모양을 확인하고 쓴다
   const old=o.review?.[id];
   s.review[id]={level:pending?0:int(old?.level??1,2),last:/^\d{4}-\d\d-\d\d$/.test(old?.last)?old.last:''};
  }
+ if(Number.isSafeInteger(o.savedAt)&&o.savedAt>0)s.savedAt=o.savedAt;
  return s;
 }
-let S; try{S=clean(JSON.parse(localStorage.getItem(KEY)))}catch{S=clean()}
+const HISTORY=KEY+':backups-v1',LIMIT=5;
+let S=clean(),rawState=null,storageError=false,backupError=false,unsaved=false,notice='';
+const browserOnly=()=>!signedIn&&!window.claude;
+const countDays=s=>Object.values(s.days).filter(Boolean).length;
+function validProgress(p){
+ return p&&p.progressVersion===2&&Number.isInteger(p.grow)&&Number.isInteger(p.coin)&&
+  p.days&&typeof p.days==='object'&&!Array.isArray(p.days)&&p.seen&&typeof p.seen==='object'&&!Array.isArray(p.seen)&&Array.isArray(p.rewards);
+}
+function snapshots(){
+ try{
+  const rows=JSON.parse(localStorage.getItem(HISTORY)??'[]');
+  if(!Array.isArray(rows)||rows.some(r=>!r||!Number.isFinite(r.time)||!validProgress(r.progress)))throw Error();
+  return rows;
+ }catch{backupError=true;return []}
+}
+function checkpoint(state,reason){
+ if(!state.rev&&!state.coin&&!countDays(state)&&!Object.keys(state.seen).length)return true;
+ backupError=false;
+ const rows=snapshots();
+ if(backupError)return false;
+ const progress={...state,uid:''};
+ if(rows[0]&&JSON.stringify(rows[0].progress)===JSON.stringify(progress))return true;
+ try{
+  const row={time:Date.now(),reason,progress};
+  localStorage.setItem(HISTORY,JSON.stringify([row,...rows].slice(0,LIMIT)));
+  return true;
+ }catch{backupError=true;return false}
+}
+// 이전 버전의 열린 탭은 빈 상태까지 저장할 수 있다. 최신 백업과 대조한다.
+function readLatest(initial=false){
+ try{
+  const raw=localStorage.getItem(KEY);
+  if(!initial&&raw===rawState)return true;
+  if(unsaved){notice='다른 탭에 새 기록이 있어요. 현재 기록을 파일로 백업한 뒤 새로고침해 주세요.';return false}
+  let value;
+  try{
+   value=JSON.parse(raw);
+   if(raw!==null&&(!value||typeof value!=='object'||Array.isArray(value)||!('days' in value||'coin' in value||'grow' in value)))throw Error();
+  }catch{value=null}
+  const latest=browserOnly()?snapshots()[0]?.progress:null;
+  const olderTab=latest&&value&&!value.savedAt&&
+   (latest.rev===int(value.rev)&&latest.savedAt||latest.rewards.length>(value.rewards?.length??0));
+  if(latest&&(!value||latest.rev>int(value.rev)||olderTab)){
+   S=clean(latest);notice='이 브라우저의 최신 자동 백업을 불러왔어요.';
+  }else if(raw!==null&&!value){
+   storageError=true;notice='기록을 읽을 수 없어 덮어쓰기를 중지했어요. 기록에서 백업을 불러오세요.';return false;
+  }else{
+   S=clean(value);
+   if(!initial)notice='다른 탭의 최신 기록을 불러왔어요.';
+  }
+  rawState=raw;storageError=false;return true;
+ }catch{storageError=true;return false}
+}
+// 같은 프로필의 읽기 → 변경 → 저장을 한 번에 한 탭만 처리한다.
+function changeProgress(action,repair=false){
+ if(!browserOnly())return action();
+ const run=()=>{
+  if(!readLatest()){
+   updateStatus();
+   if(!repair||unsaved)return false;
+   // 손상된 원본은 사용자가 파일 복구를 확정한 경우에만 교체한다.
+   let damaged;
+   try{damaged=localStorage.getItem(KEY)}catch{return false}
+   return action(damaged);
+  }
+  return action();
+ };
+ return navigator.locks?.request?navigator.locks.request(KEY,run):run();
+}
+function syncTab(){
+ if(!browserOnly()||unsaved)return;
+ const before=rawState;
+ if(!readLatest()){updateStatus();return}
+ if(before!==rawState&&!R)render();
+}
+window.addEventListener('storage',e=>{
+ if(e.key===KEY||e.key===null)syncTab();
+ if(e.key===PLAYER_KEY&&browserOnly()){player=readPlayer();if(!R)render()}
+});
+window.addEventListener('pageshow',e=>{if(e.persisted)syncTab()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncTab()});
 let ref=null,ready=false,uid='',busy=false,again=false;
-let storageError=false;
-function local(){try{localStorage.setItem(KEY,JSON.stringify(S));storageError=false}catch{storageError=true}}
+function local(){
+ try{
+  if(browserOnly()&&localStorage.getItem(KEY)!==rawState)throw Error();
+  const raw=JSON.stringify(S);
+  localStorage.setItem(KEY,raw);
+  rawState=raw;storageError=false;unsaved=false;
+  return true;
+ }catch{storageError=true;unsaved=true;return false}
+}
 async function push(){
  if(!ref||!ready)return; if(busy){again=true;return}
  busy=true;try{await ref.set(JSON.parse(JSON.stringify(S)))}catch(e){console.warn('계정 저장 실패',e)}
  busy=false;if(again){again=false;push()}
 }
 let account=createAccountStore(),signedIn=false;
+readLatest(true);
 function accountPanel(){return account?.panel()||''}
-function save(){
+function save(reason='학습 기록'){
  S.rev++;
+ S.savedAt=Date.now();notice='';
  if(signedIn){
   try{account.queue({progress:S,name:player.name});storageError=false}catch{storageError=true}
- }else{S.uid=uid||S.uid;local();push()}
+ }else{
+  S.uid=uid||S.uid;
+  if(local()&&browserOnly()&&reason!=='소리 설정')checkpoint(S,reason);
+  push()
+ }
  updateStatus();
+ return !storageError;
 }
 function updateStatus(){
  const el=$('#sync-status');
- if(el)el.textContent=storageError?'저장 실패 · 기록에서 백업해 주세요':signedIn?account.label():ready?'계정 연결됨':'';
+ if(el)el.textContent=storageError?(notice||'저장 실패 · 기록에서 파일로 백업해 주세요'):signedIn?account.label():ready?'계정 연결됨':backupError?'자동 백업 실패 · 기록에서 파일로 백업해 주세요':notice;
 }
 async function connect(){
  try{
@@ -168,7 +263,7 @@ let player=readPlayer(),speedRank=0;
 function savePlayer(){try{localStorage.setItem(PLAYER_KEY,JSON.stringify(signedIn?{...readPlayer(),ranks:player.ranks}:player))}catch{storageError=true;updateStatus()}}
 function recordSpeed(r,first,enough){
  if(!r.name||typeof r.u!=='number'||r.total!==ROUND||!enough||r.ms==null)return false;
- player={...readPlayer(),name:r.name};
+ player=readPlayer();
  const rows=player.ranks[r.rank],entry={name:r.name,ms:r.ms,correct:first};
  const previous=rows.find(row=>row.name===entry.name);
  if(previous&&speedOrder(previous,entry)<=0)return false;
@@ -188,12 +283,14 @@ const starRow=n=>`<div class="stars" role="img" aria-label="별 3개 중 ${n}개
 function nextUnit(){for(let s=0;s<3;s++)for(let i=0;i<=MIX;i++)if((S.stars[i]||0)<=s)return i;return MIX}
 const unitName=i=>i===MIX?'실록 종합 한 판':UNITS[i].name;
 function render(){
+ const keepOpen=$('#storage-panel')?.open;
  updateStatus();
  $('#fire').innerHTML=FIRE+`<span aria-label="연속 ${streakNow()}일">${streakNow()}일</span>`;
  $('#purse').innerHTML=COIN+`<span aria-label="상평통보 ${S.coin}닢">${S.coin.toLocaleString()}닢</span>`;
  const tab=view==='speed'?'rank':view==='puzzle'?'path':view;
  for(const v of ['rank','time','path','log','shop'])$('#n-'+v).setAttribute('aria-current',v===tab);
  $('#main').innerHTML=NAV[view]();
+ if(keepOpen&&$('#storage-panel'))$('#storage-panel').open=true;
 }
 const courseNormal=c=>courseIds(c).filter(id=>ALL.includes(id));
 function courseCard(c){
@@ -261,6 +358,7 @@ function vLog(){
  return `<section class="wrap"><div class="row"><h2>나의 기록</h2><button class="sub" id="mute">${S.mute?'소리 켜기':'소리 끄기'}</button></div>
  ${canSwitch()?`<div class="row profile-bar">${hero(rank(growNow()).i,S.wear)}<strong>${esc(player.name)||'나그네'}</strong><button class="sub" id="switch-user">사용자 바꾸기</button></div>`:''}
  <div class="nums"><div><b>${attendance()}</b>누적 출석</div><div><b>${streakNow()}</b>연속 일수</div><div><b>${S.best}</b>최고 연속</div><div><b>${plays}</b>푼 판</div></div>
+ <div class="ledger">${storagePanel()}</div>
  ${summaryPanel()}
  <div class="two"><div><div class="row"><button class="sub" id="prev" aria-label="이전 달">◀</button><h3>${y}년 ${mo+1}월</h3><button class="sub" id="next" aria-label="다음 달" ${month>=0?'disabled':''}>▶</button></div><div class="cal">${c}</div></div>
  <div><h3>무엇을 잘 알고 있나요?</h3>${cat.map(([k,p,b])=>`<div class="skill"><div class="row"><span>${k}</span><span>${b?`정답률 ${p}%`:'아직 기록이 없어요'}</span></div><div class="bar"><i style="width:${p}%"></i></div></div>`).join('')}
@@ -281,7 +379,7 @@ function summaryPanel(){
  return `<div class="${done?'got':''}">${done?'✓ ':''}${n===100?'누적':'연속'} ${n}일<b>${label}</b></div>`}).join('')}</div>
  <small>부적이 가득 차면 80닢, 명화를 모두 모으면 새 조각 대신 100닢을 드려요. 노리개와 칭호는 한 번만 받아요.</small>
  <details><summary>받은 보상 보기 · ${S.rewards.length}판</summary><div class="receipts">${S.rewards.slice().reverse().map(e=>`<p><b>${esc(e.date)} · +${e.coins}닢</b><br>${esc(e.text)}</p>`).join('')||'다음 판부터 받은 보상이 여기에 쌓여요.'}</div></details>
- ${storagePanel()}</div>`;
+ </div>`;
 }
 function reviewPanel(){
  const active=wrongs();
@@ -296,7 +394,16 @@ function reviewPanel(){
  }).join('')}</div>`;
 }
 function storagePanel(){
- return `<details><summary>기록 저장 및 복원 · ${storageError?'저장 실패':signedIn?account.label():ready?'계정 연결됨':'이 브라우저'}</summary>
+ const rows=browserOnly()?snapshots():[];
+ const label=storageError?'저장 실패':signedIn?account.label():ready?'계정 연결됨':S.savedAt?'저장됨 · '+new Date(S.savedAt).toLocaleString('ko-KR'):'이 브라우저';
+ return `<details id="storage-panel"><summary>기록 저장 및 복원 · ${esc(label)}</summary>
+ ${browserOnly()?`<h3>자동 백업 · ${rows.length} / ${LIMIT}</h3>
+ <p>이 사용자만의 최근 기록 5개를 이 브라우저에 보관해요. 사이트 데이터를 지우면 백업도 사라져요.</p>
+ ${rows.map(({time,progress:p,reason})=>`<div class="row snapshot">
+ <div><strong>${esc(new Date(time).toLocaleString('ko-KR'))}</strong> · ${esc(reason)}
+ <small>출석 ${countDays(p)}일 · ${Object.values(p.days).reduce((sum,n)=>sum+int(n),0)}판 · 엽전 ${p.coin}닢</small></div>
+ <button class="sub" data-recover="${time}-${int(p.rev)}">복구</button></div>`).join('')||'<p>첫 판을 끝내면 자동으로 백업돼요.</p>'}
+ <h3>파일 백업</h3>`:''}
  <p>다른 기기에서 이어 하려면 백업 파일을 옮겨서 불러오세요. 닉네임과 학습 기록이 들어 있으니 소중히 보관해 주세요. 속도 랭킹은 이 기기에 남아요.</p>
  <div class="controls"><button class="sub" id="backup">백업 받기</button><button class="sub" id="restore">불러오기</button></div>
  ${accountPanel()}</details>`;
@@ -306,20 +413,46 @@ function backup(){
  const url=URL.createObjectURL(new Blob([JSON.stringify({format:'historygo-1',name:player.name,progress:{...S,uid:''}})],{type:'application/json'}));
  a.href=url;a.download='historygo-'+day()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
+function applyBackup(progress,name,expected,damaged){
+ const next=clean(progress);
+ if(R||view!=='log')return;
+ if(S.rev!==expected){render();alert('다른 탭에서 기록이 바뀌었어요. 최신 기록을 확인한 뒤 다시 선택해 주세요.');return}
+ if(!confirm(`${nickname(name)||player.name||'내'} 기록으로 복구할까요?\n출석 ${countDays(next)}일 · 엽전 ${next.coin}닢\n${browserOnly()?'현재 학습 기록도 자동 백업에 남겨요.':'현재 기록은 먼저 파일로 백업해 주세요.'}`))return;
+ if(browserOnly()&&!checkpoint(S,'복구 직전')){
+  updateStatus();alert('복구 직전 기록을 백업하지 못해 중단했어요. 저장 공간을 확인해 주세요.');return;
+ }
+ const previous=S,previousRaw=rawState;
+ if(damaged!==undefined)rawState=damaged;
+ next.rev=Math.max(next.rev,S.rev);next.uid=S.uid;S=next;
+ const oldName=player.name,restoredName=nickname(name);
+ if(name!==undefined&&!nameTaken(restoredName))player.name=restoredName;
+ if(!save('복구 완료')){
+  S=previous;rawState=previousRaw;player.name=oldName;unsaved=false;
+  notice='복구에 실패해 기존 기록을 유지했어요.';render();return;
+ }
+ if(name!==undefined){player.asked=true;savePlayer()}
+ notice='선택한 학습 기록을 복구했어요.';render();$('#storage-panel').open=true;
+}
 async function restore(file){
  if(!file)return;
+ const expected=S.rev;
  try{
   const data=JSON.parse(await file.text()),p=data.progress;
-  if(data.format!=='historygo-1'||p?.progressVersion!==2||!Number.isInteger(p.grow)||!p.days||!p.seen||!Array.isArray(p.rewards))throw Error();
-  const next=clean(p);
-  if(R||view!=='log'||!confirm(`${nickname(data.name)||'내'} 기록(출석 ${Object.keys(next.days).length}일, ${next.coin}닢)으로 현재 기록을 바꿀까요? 지금 기록을 먼저 백업해 주세요.`))return;
-  const restoredName=nickname(data.name);
-  if(!nameTaken(restoredName))player.name=restoredName;
-  next.rev=Math.max(next.rev,S.rev);next.uid=S.uid;S=next;player.asked=true;savePlayer();save();render();
+  if(data.format!=='historygo-1'||!validProgress(p))throw Error();
+  await changeProgress(damaged=>applyBackup(p,data.name,expected,damaged),true);
  }catch{alert('백업을 읽지 못했어요. HistoryGo에서 받은 JSON 파일을 골라 주세요.')}
 }
 document.addEventListener('click',e=>{
  const id=e.target.closest('button')?.id;
+ const token=e.target.closest('button')?.dataset.recover;
+ if(token&&browserOnly()){
+  const expected=S.rev;
+  changeProgress(()=>{
+   const row=snapshots().find(r=>r.time+'-'+int(r.progress.rev)===token);
+   if(row)applyBackup(row.progress,undefined,expected);
+   else{render();alert('백업 목록이 바뀌었어요. 다시 선택해 주세요.')}
+  });
+ }
  if(id==='backup')backup();
  if(id==='restore'){
   const input=document.createElement('input');input.type='file';input.accept='.json';input.onchange=()=>restore(input.files[0]);input.click();
@@ -484,7 +617,16 @@ function tap(b){
   else{cur.sel?.classList.remove('sel');cur.sel=cur.sel===b?null:b;cur.sel?.classList.add('sel')}}
 }
 function checkOrder(){const ok=cur.seq.every((i,n)=>cur.list[i]===cur.q[3][n]);document.querySelectorAll('[data-s]').forEach(e=>{const n=cur.seq.indexOf(+e.dataset.s);e.classList.remove('sel');e.classList.add(cur.list[+e.dataset.s]===cur.q[3][n]?'good1':'bad')});judge(ok)}
-function finish(){
+async function finish(){
+ if(!R||R.state==='saving')return;
+ const round=R;round.state='saving';clearInterval(tick);
+ if($('#cont'))$('#cont').disabled=true;
+ if($('#x'))$('#x').disabled=true;
+ if(round.u==='practice'){finishRound();return}
+ const ok=await changeProgress(()=>{if(R===round)finishRound();return true});
+ if(ok===false&&R===round){close();alert('저장소에 접근할 수 없어 기록을 덮어쓰지 않았어요. 기록에서 백업을 확인해 주세요.')}
+}
+function finishRound(){
  clearInterval(tick);const r=R,ids=Object.keys(r.res),first=ids.filter(i=>r.res[i]===2).length,second=ids.filter(i=>r.res[i]===1).length,was=rank(growNow()),fin0=isDone();
  const course=COURSES.find(c=>c.key===r.u);
  if(r.u==='practice'||(course&&r.total<10)){
@@ -521,7 +663,7 @@ function finish(){
   ...promotions.map(p=>p.n+' 승급 '+p.bonus+'닢'),
   ...pieces.map(p=>p.puzzle.name+(p.complete?' 완성 100닢':p.duplicate?' 중복 조각':' 조각'))];
  S.rewards.push({date:day(),text:labels.filter(Boolean).join(' · '),coins});
- R=null;save();beep(...(up||fin?[523,659,784,1047]:[523,659,784]));
+ R=null;save('퀴즈 완료');beep(...(up||fin?[523,659,784,1047]:[523,659,784]));
  const miss=ids.filter(i=>r.res[i]!==2);
  $('#play').innerHTML=`<div class="body"><div class="end">${hero(now,S.wear,'pop')}<h2>${fin?`${DAYS}단계 도전 완주!`:up?`이제 ${RANKS[now].n}이 되었어요!`:step>0?`${step}단계 올랐어요!`:'한 판 끝! 수고했소'}</h2>
  ${up?`<p class="up">${RANKS[now].d}</p>`:''}<div class="nums"><div><b>${first}/${ids.length}</b>한 번에 정답</div><div><b>+${coins}</b>상평통보</div><div><b>${step>0?'+'+step:lv.n}</b>${step>0?'단계 상승':'지금 단계'}</div></div>
@@ -530,6 +672,7 @@ function finish(){
  ${ranked?`<p class="speed-name">${RANKS[r.rank].n} 속도 랭킹에 기록을 남겼어요.</p>`:''}
  ${miss.length?`<ul>${miss.map(i=>`<li>${esc(Q(i)[2])}<br><b style="color:var(--ok)">${esc(answer(Q(i)))}</b></li>`).join('')}</ul>`:''}
  ${course&&RHYTHM.coursePool(course).length?`<button class="sub" data-course-beat="${course.key}">♫ ${course.name} 리듬으로 복습하기</button>`:''}
+ ${browserOnly()?`<p role="status">${storageError?'저장 실패 · 기록에서 파일로 백업해 주세요':backupError?'학습 기록 저장됨 · 자동 백업 실패':'학습 기록 저장 및 자동 백업 완료'}</p>`:''}
  <button class="go" id="home" style="margin-top:14px">돌아가기</button></div></div>`;$('#home').focus({preventScroll:true});
 }
 function close(){clearInterval(tick);R=null;$('#play').hidden=true;$('#play').innerHTML='';document.body.style.overflow='';render()}
@@ -568,21 +711,22 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(b.id==='edit-name'||b.id==='profile-rename'){$('#profile-dialog').close();showNickname()}
  else if(b.id==='later-name')$('#nickname-dialog').close();
  else if(b.id==='prev'||b.id==='next'){month+=b.id==='prev'?-1:1;render()}
- else if(b.id==='anew'){S.grow=0;S.promoted=0;S.puzzleStage=0;S.begin=S.days[day()]?day():'';save();render();scrollTo(0,0)}
- else if(b.id==='mute'){S.mute=!S.mute;save();render()}
- else if(d.buy){
+ else if(b.id==='anew')changeProgress(()=>{S.grow=0;S.promoted=0;S.puzzleStage=0;S.begin=S.days[day()]?day():'';save('새 도전');render();scrollTo(0,0)});
+ else if(b.id==='mute')changeProgress(()=>{S.mute=!S.mute;save('소리 설정');render()});
+ else if(d.buy)changeProgress(()=>{
   const k=d.buy,price=k==='charm'?80:ITEMS[k]?.p;
   if(!price||S.coin<price||(k==='charm'?S.charm>=3:S.own.includes(k)))return;
   S.coin-=price;
   if(k==='charm')S.charm++;else{S.own.push(k);S.wear.push(k)}
-  save();beep(784,1047);render();
+  save('장터 구입');beep(784,1047);render();
   $(k==='charm'?'[data-buy="charm"]':`[data-wear="${k}"]`)?.focus({preventScroll:true});
- }
- else if(d.wear&&S.own.includes(d.wear)){
+ });
+ else if(d.wear)changeProgress(()=>{
+  if(!S.own.includes(d.wear))return;
   const i=S.wear.indexOf(d.wear);
   if(i<0)S.wear.push(d.wear);else S.wear.splice(i,1);
-  save();render();$(`[data-wear="${d.wear}"]`)?.focus({preventScroll:true});
- }
+  save('꾸미기');render();$(`[data-wear="${d.wear}"]`)?.focus({preventScroll:true});
+ });
 });
 document.addEventListener('change',e=>{
  if(e.target.id!=='speed-rank')return;
@@ -630,6 +774,9 @@ async function begin(){
    }
   }catch{account=null;alert('계정 연결에 실패했어요. 이 브라우저의 별도 기록으로 시작해요.')}
   finally{document.body.inert=false}
+ }
+ if(browserOnly()&&!storageError&&S.rev&&!snapshots().length){
+  await changeProgress(()=>checkpoint(S,'기존 기록'));
  }
  hot?.ready?hot.ready(boot):boot(hot?.data);
 }
