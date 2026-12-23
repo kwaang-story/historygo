@@ -4,6 +4,7 @@
 
 ## 파일
 - `questions.js`: 문제 은행 `UNITS`와 연표 `TIMELINE`. 문제 형식(c/o/s/m)은 파일 맨 위 주석 참고
+- `courses.js`: 여섯 배움길과 조선 인물 10명의 리듬용 단서. 기존 문제 번호를 참조하며 단원을 추가하지 않는다.
 - `app.js`: 게임 규칙, 화면, 저장
 - `art.js`: 신분 `RANKS`, 장터 물건 `ITEMS`, 그림 연결 코드
 - `assets/characters/`, `assets/scenes/`: 신분별 캐릭터와 배경 그림
@@ -13,7 +14,7 @@
 - `config.js`: 반 랭킹 서버 주소. 비어 있으면 온라인 기능이 꺼진다
 - `online.js`, `server/`: 반 코드 랭킹의 화면과 Cloudflare 서버. 별명과 점수 말고 개인정보를 받거나 저장하지 않는다
 - 점수 규칙(`rhythm.js`의 `judge`)이나 문제 수를 바꾸면 `server/worker.js`의 `points`도 함께 바꾸고 다시 배포한다
-- 스크립트는 questions → art → config → online → rhythm → account → app 순서로 불러야 한다.
+- 스크립트는 questions → courses → art → config → online → rhythm → account → app 순서로 불러야 한다.
 
 ## 바꾸면 안 되는 것 (바꾸면 사용자 기록이 깨진다)
 - 문제 번호는 `단원-순서`로 저장된다. 새 문제는 각 단원의 맨 끝에만 추가하고, 순서를 바꾸거나 중간을 지우지 않는다.
@@ -45,6 +46,7 @@
 - 랭킹 · 연표 · 배움길(가운데 재생 버튼) · 기록 · 장터 5개. 900px 이하에서는 아래쪽에 붙는다.
 
 - 신분별 속도는 랭킹에서, 명화 퍼즐은 배움길과 기록에서 연다.
+- 과정별 일반 퀴즈와 리듬 연습은 출제 가능한 문제가 있을 때만 열린다. 배움길 리듬 연습은 기기 순위, 반 랭킹, 최고점에 반영하지 않는다.
 
 ## 저장
 - `window.claude`는 claude.ai 안에서만 있다. 이 분기를 지우지 않는다. 일반 브라우저는 기본 localStorage 저장, 선택적으로 account.js의 Supabase를 설정한다.

@@ -22,9 +22,20 @@ const MENUS=[
  {k:'early',n:'조선 전기',d:'태조 ~ 명종',icon:'palace',f:units(0,1,2)},
  {k:'middle',n:'조선 중기',d:'선조 ~ 경종',icon:'ship',f:units(3,4)},
  {k:'late',n:'조선 후기',d:'영조 ~ 철종',icon:'gate',f:units(5,6)}];
-const BANK=UNITS.flatMap((u,i)=>u.q.map((q,j)=>[i+'-'+j,q])).filter(([,q])=>q[1]==='c'&&q[2].length<=TOOLONG&&!q[2].includes('\n'));
-const pool=m=>BANK.filter(([id,q])=>m.f(id,q)).map(x=>x[0]);
-const quiz=id=>{const[u,i]=id.split('-');return UNITS[u].q[i]};
+const BANK=UNITS.flatMap((u,i)=>u.q.map((q,j)=>{
+ const id=i+'-'+j,meta=typeof QUESTION_META==='undefined'?null:QUESTION_META[id];
+ if(!q||meta?.모드==='일반'||q[1]!=='c')return null;
+ const text=meta?.리듬질문||q[2];
+ return text.length<=TOOLONG&&!/[\r\n]/.test(text)?[id,[q[0],q[1],text,...q.slice(3)]]:null;
+})).filter(Boolean);
+const byId=new Map(BANK);
+const pool=m=>BANK.filter(([id,q])=>inStory(id)&&m.f(id,q)).map(x=>x[0]);
+let course=null;
+const coursePool=c=>courseIds(c,"beat").filter(id=>byId.has(id));
+function quiz(id){
+ const q=byId.get(id),short=typeof QUESTION_META!=="undefined"&&QUESTION_META[id]?.수정?null:course?.clues?.[id];
+ return short?[q[0],q[1],short,...q.slice(3)]:q;
+}
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const $=s=>document.querySelector(s), calm=matchMedia('(prefers-reduced-motion:reduce)');
 
@@ -86,13 +97,24 @@ function schedule(){
 }
 
 /* ---------- 메뉴 화면 ---------- */
+function openCourse(key){
+ const next=COURSES.find(c=>c.key===key);
+ if(!next||!coursePool(next).length)return;
+ course=next;open();
+}
+function courseButtons(){
+ return COURSES.map(c=>{
+  const n=coursePool(c).length;
+  return `<button data-rcourse="${c.key}" ${n?'':'disabled'} aria-pressed="${course===c}">${icon(c.art)}<span><b>${c.name}</b><small>${n?Math.min(COUNT,n)+'문제 연습':'출시 예정'}</small></span></button>`;
+ }).join('');
+}
 function open(){
  stop();const el=shell();el.style.background='';
- el.innerHTML=`<div class="r-set"><div class="r-head"><h2>리듬 모드</h2><button class="sub" id="r-close" aria-label="닫기">✕</button></div>
- <p class="soft">문제를 보고 먼저 떠올린 다음, 보기가 나오면 박자에 맞춰 골라요.${muted()?' 지금은 소리가 꺼져 있어요. 기록 화면에서 켤 수 있어요.':''}</p>
- <div class="r-menus">${MENUS.map(m=>`<button data-rmenu="${m.k}">${icon(m.icon)}<span><b>${m.n}</b><small>${m.d}</small><small data-rbest="${m.k}"></small></span></button>`).join('')}</div>
+ el.innerHTML=`<div class="r-set"><div class="r-head"><h2>리듬 모드</h2><button class="sub" id="r-switch">${course?'랭킹 도전':'배움길 연습'}</button><button class="sub" id="r-close" aria-label="닫기">✕</button></div>
+ <p class="soft">${course?'배움길의 핵심 단서를 보고 인물이나 사건을 맞혀요. 연습 점수는 랭킹에 올라가지 않아요.':'문제를 보고 먼저 떠올린 다음, 보기가 나오면 박자에 맞춰 골라요.'}${muted()?' 지금은 소리가 꺼져 있어요.':''}</p>
+ <div class="r-menus">${course?courseButtons():MENUS.map(m=>`<button data-rmenu="${m.k}">${icon(m.icon)}<span><b>${m.n}</b><small>${m.d}</small><small data-rbest="${m.k}"></small></span></button>`).join('')}</div>
  <div class="r-speed" role="group" aria-label="빠르기">${SPEEDS.map((b,i)=>`<button data-rbpm="${b}">${['보통','빠르게','아주 빠르게'][i]}<small>${b} BPM</small></button>`).join('')}</div>
- <button class="go r-go" data-rstart="new">시작하기</button></div>`;
+ <button class="go r-go" data-rstart="new">${course?course.name+' 연습하기':'시작하기'}</button></div>`;
  paint();el.scrollTop=0;$('.r-go').focus({preventScroll:true});
 }
 function shell(){const el=$('#rhythm');el.hidden=false;el.className='';document.body.style.overflow='hidden';$('#main').inert=$('header').inert=true;return el}
@@ -146,10 +168,12 @@ const FROM=[['0','-90px','0deg'],['110px','0','12deg'],['0','90px','0deg'],['-11
 let run=null,raf=0,timer=0,last=[];
 const beatNow=()=>run?((run.paused??performance.now())-run.start)/run.ms:0;
 function start(ids){
- const m=MENUS.find(x=>x.k===saved.menu),ranked=!ids;
+ if(course&&!ids)ids=shuffle(coursePool(course)).slice(0,COUNT);
+ const m=MENUS.find(x=>x.k===saved.menu),ranked=!ids&&pool(m).length>=COUNT;
  if(!ids){const all=shuffle(pool(m));ids=shuffle([...all.filter(i=>!last.includes(i)),...all.filter(i=>last.includes(i))].slice(0,COUNT));last=ids}
+ if(!ids.length)return alert('아직 풀 수 있는 문제가 없어요.');
  let from=LEAD;
- const list=ids.map(id=>{const q=quiz(id),P=q[2].length>LONG?8:4,L=P+ANSWER+REVEAL,c={id,q,P,L,from,opts:shuffle([q[3],...(SWAP[id]||q[4])]),done:false};from+=L;return c});
+ const list=ids.map(id=>{const q=quiz(id),P=q[2].length>LONG?8:4,L=P+ANSWER+REVEAL,c={id,q,P,L,from,opts:shuffle([q[3],...(typeof QUESTION_META!=="undefined"&&QUESTION_META[id]?.수정?q[4]:SWAP[id]||q[4])]),done:false};from+=L;return c});
  stop();audioOn();
  run={menu:m.k,name:m.n,bpm:saved.bpm,ms:60000/saved.bpm,ranked,list,beats:from,at:-1,stage:'',score:0,combo:0,max:0,right:0,near:0,miss:[],log:[],paused:null,off:null,next:0,start:performance.now()+400};
  const el=shell();el.style.background=INK[0];
@@ -232,16 +256,22 @@ function finish(){
  }
  store();entry=mine;
  stop();done=r;const el=$('#rhythm');el.style.background=INK[0];
- el.innerHTML=`<div class="r-end"><p class="r-sub">${r.ranked?r.name:'틀린 문제만 다시 (최고 기록에는 넣지 않아요)'} · ${r.bpm} BPM</p><h2>${r.right===r.list.length?'모두 맞혔어요!':'한 판 끝!'}</h2><p class="r-total">${r.score.toLocaleString()}점${fresh?'<span class="r-new">새 최고 기록!</span>':''}</p>
+ el.innerHTML=`<div class="r-end"><p class="r-sub">${r.ranked?r.name:'연습 (최고 기록에는 넣지 않아요)'} · ${r.bpm} BPM</p><h2>${r.right===r.list.length?'모두 맞혔어요!':'한 판 끝!'}</h2><p class="r-total">${r.score.toLocaleString()}점${fresh?'<span class="r-new">새 최고 기록!</span>':''}</p>
  <dl><div><dt>맞힌 수</dt><dd>${r.right}/${r.list.length}</dd></div><div><dt>최고 기록</dt><dd>${best(r.menu,r.bpm).toLocaleString()}</dd></div><div><dt>최고 연속</dt><dd>${r.max}</dd></div><div><dt>박자 딱!</dt><dd>${r.near}</dd></div></dl>
  ${mine?`<div class="r-name"><label for="r-name">랭킹 ${place+1}위!<small>진짜 이름 말고 별명</small></label><input id="r-name" maxlength="8" autocomplete="off" placeholder="나그네" value="${esc(saved.name)}"></div>`:''}<p id="r-class" aria-live="polite"></p>
- <div class="r-miss" tabindex="0" role="region" aria-label="틀린 문제">${r.miss.length?`<h3>틀린 문제 ${r.miss.length}개</h3><ul>${r.miss.map(i=>`<li>${quiz(i)[2].replace(/</g,'&lt;')}<b>${quiz(i)[3]}</b></li>`).join('')}</ul>`:'<h3>틀린 문제가 없어요. 참 잘했소!</h3>'}</div>
+ <div class="r-miss" tabindex="0" role="region" aria-label="틀린 문제">${r.miss.length?`<h3>틀린 문제 ${r.miss.length}개</h3><ul>${r.miss.map(i=>`<li>${quiz(i)[2].replace(/</g,'&lt;')}<b>${esc(quiz(i)[3])}</b></li>`).join('')}</ul>`:'<h3>틀린 문제가 없어요. 참 잘했소!</h3>'}</div>
  <div class="r-btns"><button class="go" data-rstart="new">한 판 더</button>${r.miss.length?'<button class="sub" data-rstart="miss">틀린 문제만 다시</button>':''}<button class="sub" id="r-home">메뉴로</button></div></div>`;
+ if(course){
+  el.querySelector('.r-sub').textContent=course.name+' 연습 · '+r.bpm+' BPM';
+  el.querySelector('dl').children[1].innerHTML='<dt>정답률</dt><dd>'+Math.round(100*r.right/r.list.length)+'%</dd>';
+ }
  el.scrollTop=0;el.querySelector('.r-btns button').focus({preventScroll:true});
  if(r.ranked&&r.score>0)ONLINE.submit(r,saved.name,t=>{const e=$('#r-class');if(e&&done===r)e.textContent=t});
 }
 let done=null,entry=null;
-function close(){stop();const el=$('#rhythm');el.hidden=true;el.innerHTML='';document.body.style.overflow='';$('#main').inert=$('header').inert=false;$('#to-rhythm')?.focus({preventScroll:true})}
+function close(){stop();const el=$('#rhythm');el.hidden=true;el.innerHTML='';document.body.style.overflow='';$('#main').inert=$('header').inert=false;
+ const target=course&&document.querySelector(`[data-course-beat="${course.key}"]`);course=null;
+ (target||$('#to-rhythm'))?.focus({preventScroll:true})}
 
 /* ---------- 입력 ---------- */
 document.addEventListener('change',e=>{if(e.target.id==='r-name')ONLINE.rename(saved.name)});
@@ -249,6 +279,8 @@ document.addEventListener('input',e=>{if(e.target.id==='r-name'&&entry){entry.na
 document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('[data-ropt]');if(b&&e.button===0)answer(+b.dataset.ropt,e.timeStamp)});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.ropt){if(e.detail===0)answer(+d.ropt,e.timeStamp)} // 자판·보조 기기로 누른 경우
+ else if(d.rcourse)openCourse(d.rcourse);
+ else if(b.id==='r-switch'){if(course){course=null;open()}else {const first=COURSES.find(c=>coursePool(c).length);if(first)openCourse(first.key);else alert('준비 중이에요.')}}
  else if(d.rmenu){saved.menu=d.rmenu;store();paint()}
  else if(d.rbpm){saved.bpm=+d.rbpm;store();paint()}
  else if(d.rstart)start(d.rstart==='miss'?shuffle(done.miss):null);
@@ -265,5 +297,12 @@ document.addEventListener('keydown',e=>{if(!run||e.repeat||e.ctrlKey||e.metaKey|
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 addEventListener('pagehide',pause);
 addEventListener('resize',()=>{if(run){sizeStage();drawStage(calm.matches?0:beatNow());fit()}});
-return{board,get run(){return run},MENUS,pool,SWAP};
+function preview(ids,bpm){
+ course=null;
+ const batch=ids.filter(id=>byId.has(id)).slice(0,COUNT);
+ if(!batch.length)return;
+ if(SPEEDS.includes(bpm))saved.bpm=bpm;
+ start(batch);
+}
+return{board,get run(){return run},MENUS,pool,SWAP,preview,openCourse,coursePool};
 })();
