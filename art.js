@@ -5,6 +5,8 @@ const RANKS=[
 {n:"중인",steps:5,bonus:50,d:"중인은 의관, 역관처럼 전문 기술로 나랏일을 돕던 사람들이에요. 허준 같은 의관을 떠올려 보세요."},
 {n:"양반",steps:8,bonus:80,d:"양반은 글공부를 하고 과거를 보아 벼슬을 하던 사람들이에요."},
 {n:"왕",steps:4,bonus:120,d:"드디어 왕이에요! 이제 사관이 여러분의 말과 행동을 모두 기록할 거예요."}];
+// 글자 ✕는 글꼴에 따라 깨지므로 닫기 표시도 그림으로 그린다
+const CROSS='<svg class="cross" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>';
 // 그림: 엽전, 단원 그림, 캐릭터, 일월오봉도 배경
 const COIN=`<svg class="coin" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#a86f0c"/><circle cx="20" cy="19" r="17.5" fill="#f5b829"/><circle cx="20" cy="19" r="14" fill="none" stroke="#a86f0c" stroke-width="1.5"/><path d="M14.500 13.500h11v11h-11z" fill="#fff3cf" stroke="#a86f0c" stroke-width="2"/></svg>`;
 const BIGCOIN=`<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#a86f0c"/><circle cx="50" cy="48" r="45" fill="#f5b829"/><circle cx="50" cy="48" r="38" fill="none" stroke="#a86f0c" stroke-width="2"/><path d="M38 36h24v24H38z" fill="#fff" stroke="#a86f0c" stroke-width="3"/></svg>`;

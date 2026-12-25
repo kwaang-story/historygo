@@ -49,7 +49,7 @@ function ranks(a){ // 순위: 빠르기마다 10등까지 남긴다. 같은 점�
 }
 const saved=(()=>{let o={};try{o=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
  const best={};for(const m of MENUS)for(const b of SPEEDS){const v=Math.floor(Number(o.best?.[m.k+'-'+b]));if(v>0&&v<1e6)best[m.k+'-'+b]=v}
- return{best,bpm:SPEEDS.includes(o.bpm)?o.bpm:120,name:nick(o.name),rank:ranks(Array.isArray(o.rank)?o.rank:[]),menu:MENUS.some(m=>m.k===o.menu)?o.menu:'all'}})();
+ return{best,bpm:SPEEDS.includes(o.bpm)?o.bpm:SPEEDS[0],name:nick(o.name),rank:ranks(Array.isArray(o.rank)?o.rank:[]),menu:MENUS.some(m=>m.k===o.menu)?o.menu:'all'}})();
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(saved))}catch{}};
 const muted=()=>!!PROFILES.read(PROFILES.key('sillok-quiz-v1')).mute;
 const best=(m,b)=>saved.best[m+'-'+b]||0;
@@ -105,7 +105,7 @@ function openCourse(key){
 const art=k=>`<svg class="ic" viewBox="0 0 80 80" aria-hidden="true">${ICON[k]}</svg>`;
 function open(){ // 랭킹에 오르는 메뉴 여섯. 배움길의 ‘리듬으로’에서 오면 그 배움길 복습만 보인다
  stop();const el=shell();el.style.background='';
- el.innerHTML=`<div class="r-set"><div class="r-head"><h2>${course?'리듬으로 복습':'리듬 모드'}</h2><button class="sub" id="r-close" aria-label="닫기">✕</button></div>
+ el.innerHTML=`<div class="r-set"><div class="r-head"><h2>${course?'리듬으로 복습':'리듬 모드'}</h2><button class="sub" id="r-close" aria-label="닫기">${CROSS}</button></div>
  <p class="soft">문제를 보고 먼저 떠올린 다음, 보기가 나오면 박자에 맞춰 골라요.${muted()?' 지금은 소리가 꺼져 있어요.':''}</p>
  ${course?`<div class="r-course">${art(course.art)}<b>${course.name}</b>${Math.min(COUNT,coursePool(course).length)}문제<br>랭킹에는 안 올라가요</div>`:`<div class="r-menus">${MENUS.map(m=>`<button data-rmenu="${m.k}">${art(m.icon)}<span><b>${m.n}</b><small>${m.d}</small><small data-rbest="${m.k}"></small></span></button>`).join('')}</div>`}
  <div class="r-speed" role="group" aria-label="빠르기">${SPEEDS.map((b,i)=>`<button data-rbpm="${b}">${['보통','빠르게','아주 빠르게'][i]}<small>${b} BPM</small></button>`).join('')}</div>
