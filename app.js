@@ -3,11 +3,11 @@ const $=s=>document.querySelector(s), ROUND=15, SECONDS=300, KEY=PROFILES.key('s
 const STEP=50, ROUND_REWARD=10, DAILY_REWARD=40, WEEK_REWARD=50;
 const DAYS=RANKS.reduce((sum,r)=>sum+r.steps,0);
 const DAILY_GROWTH=STEP*2, PIECES=6, PUZZLE_REWARD=100;
-const PUZZLES=[
- {id:'jakhodo',name:'작호도',ext:'webp',width:412,height:575},
- {id:'seodangdo',name:'서당도',ext:'webp',width:600,height:673},
- {id:'ilwolobongdo',name:'일월오봉도',ext:'jpg',width:636,height:357},
- {id:'inwangjesaekdo',name:'인왕제색도',ext:'webp',width:1400,height:800,from:'국립중앙박물관, 공공누리 제1유형'} // from: 출처를 밝히는 조건으로 쓰는 그림이라 화면에 꼭 적는다
+const PUZZLES=[ // 모두 국립중앙박물관 공공누리 제1유형. 출처를 밝히는 조건이라 화면에 work와 relic(박물관 소장품 주소 번호)으로 출처를 꼭 적는다
+ {id:'jakhodo',name:'작호도',ext:'webp',width:840,height:1399,work:'호랑이와 까치',relic:8450},
+ {id:'seodangdo',name:'서당도',ext:'webp',width:1100,height:1283,work:'김홍도, 서당',relic:552},
+ {id:'ilwolobongdo',name:'일월오봉도',ext:'webp',width:1200,height:1070,work:'일월오봉병',relic:183954},
+ {id:'inwangjesaekdo',name:'인왕제색도',ext:'webp',width:1400,height:800,work:'정선, 인왕제색도',relic:36549667}
 ];
 const PLAYER_KEY=PROFILES.key('sillok-player-v1'), NAME_LIMIT=16, SPEED_LIMIT=10;
 const NAV={rank:RHYTHM.board,time:vTime,path:vPath,pick:vPick,sillok:vSillok,log:vLog,shop:vShop,puzzle:vPuzzle,speed:vSpeed};
@@ -549,7 +549,7 @@ function puzzleBoard({id,name,ext,width,height}){
 function vPuzzle(){
  const cards=PUZZLES.map(p=>{
   const count=S.puzzles[p.id].pieces.length;
-  return `<article class="puzzle-card"><div class="row"><h3>${p.name}</h3><b>${count===PIECES?'완성!':`${count}/${PIECES}조각`}</b></div><div class="hang">${puzzleBoard(p)}</div>${p.from?`<small>그림 출처: ${p.from}</small>`:''}</article>`;
+  return `<article class="puzzle-card"><div class="row"><h3>${p.name}</h3><b>${count===PIECES?'완성!':`${count}/${PIECES}조각`}</b></div><div class="hang">${puzzleBoard(p)}</div><a class="from" href="https://www.museum.go.kr/MUSEUM/contents/M0502000000.do?schM=view&searchId=search&relicId=${p.relic}" target="_blank" rel="noopener">출처: 국립중앙박물관 ‘${p.work}’, 공공누리 제1유형</a></article>`;
  }).join('');
  return `${courseTop('명화 퍼즐')}<section class="wrap" style="padding-top:14px"><p class="soft">새 단계에 오를 때마다 조각을 한 개 받아요. 같은 조각이 한 번 나올 수도 있어요. 그림 한 장을 완성하면 ${PUZZLE_REWARD}닢을 받아요.</p><div class="puzzle-gallery">${cards}</div></section>`;
 }
