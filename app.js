@@ -292,7 +292,14 @@ function render(){
  $('#main').innerHTML=NAV[view]();
  if(keepOpen&&$('#storage-panel'))$('#storage-panel').open=true;
 }
-function show(v){view=v;month=0;render();seeNow()}
+// 화면 넘기기: 메뉴는 그대로 두고 가운데만 짧게 민다. 오른쪽 메뉴나 안쪽 화면은 오른쪽에서, 돌아올 때는 왼쪽에서 들어온다
+const calm=matchMedia('(prefers-reduced-motion:reduce)'),TABS=['rank','time','path','log','shop'];
+function turn(from){
+ if(calm.matches||from===view)return;
+ const tab=v=>TABS.indexOf(PARENT[v]||v),way=from&&CSS.supports('overflow','clip')?Math.sign(tab(view)-tab(from)||!!PARENT[view]-!!PARENT[from]):0; // 문제 풀기를 닫을 때는 제자리에서 밝아진다
+ $('#main').animate([{opacity:.15,transform:`translateX(${way*28}px)`},{opacity:1,transform:'none'}],{duration:200,easing:'ease-out'});
+}
+function show(v){const from=view;view=v;month=0;render();seeNow();turn(from)}
 const courseNormal=c=>courseIds(c).filter(id=>ALL.includes(id));
 const isOpen=c=>!!(courseNormal(c).length||RHYTHM.coursePool(c).length);
 /* 첫 화면의 그림 띠. 배움길마다 다른 그림으로 보여 준다 */
@@ -340,9 +347,9 @@ function vPath(){
  const goal=fin?`${DAYS}단계 도전 완주!`:full?'오늘은 다 올랐어요':`${STEP-g%STEP}닢 모으면 ${next}`;
  const tell=done||fin?'':lost?'연속 기록이 끊겼어요. 오늘부터 다시 이어 가요.':used?'빠진 날은 부적이 지켜 주었어요. 오늘도 한 판!':'';
  const mine=myCourse(),go=!mine?`data-unit="${n}"`:courseNormal(mine).length?`data-course="${mine.key}"`:`data-course-beat="${mine.key}"`,name=mine?mine.name:'실록 배움길';
- return `<div class="home"><div class="stage">${scene(lv.i)}${hero(lv.i,S.wear,'me')}<button class="pick" data-view="pick" aria-label="배움길 바꾸기. 지금은 ${name}"><svg viewBox="0 0 80 80" aria-hidden="true">${ICON[mine?mine.art:'palace']}</svg>${name}<i></i></button></div>
+ return `<div class="home"><div class="stage">${scene(lv.i)}${hero(lv.i,S.wear,'me')}</div>
  <div class="status wrap"><div class="row"><h2>${lv.name}</h2><small>${PROFILES.list().length>1&&player.name?esc(player.name)+' · ':''}${goal}</small></div><div class="bar"><i style="width:${fin||full?100:g%STEP/STEP*100}%"></i></div>
- ${tell?`<p>${tell}</p>`:''}<button class="go" ${go}>${done?'5분 더 풀기':'오늘의 5분 시작'}</button>${fin?'<button class="sub" id="anew">새 도전 시작하기</button>':''}${canPaste()?'<button class="sub" id="paste-start">하던 기록 붙여넣기</button><small>사파리에서 ‘기록 복사’를 먼저 눌러 주세요.</small>':''}</div></div>
+ ${tell?`<p>${tell}</p>`:''}<button class="pick" data-view="pick" aria-label="배움길 바꾸기. 지금은 ${name}"><svg viewBox="0 0 80 80" aria-hidden="true">${ICON[mine?mine.art:'palace']}</svg>${name}<i></i></button><button class="go" ${go}>${done?'5분 더 풀기':'오늘의 5분 시작'}</button>${fin?'<button class="sub" id="anew">새 도전 시작하기</button>':''}${canPaste()?'<button class="sub" id="paste-start">하던 기록 붙여넣기</button><small>사파리에서 ‘기록 복사’를 먼저 눌러 주세요.</small>':''}</div></div>
  <div class="bands">${groupGates()}${mine?courseBand(mine,toneOf(mine)):roadBand(n,lv.i)}${drumBand()}${paintBand()}</div>
  ${mine?'<div class="wrap other"><button class="sub" data-pick="">실록 배움길로 바꾸기</button></div>':''}
  <div class="spread">${groupList()}</div>
@@ -701,7 +708,7 @@ function ask(){
  if(q[1]==='o'){cur.list=[true,false];o=`<div class="opts ox"><button data-c="0" style="color:var(--blue)" aria-label="맞다">O</button><button data-c="1" style="color:var(--no)" aria-label="아니다">X</button></div>`}
  if(q[1]==='s'){do cur.list=shuffle(q[3]);while(cur.list.join()===q[3].join());o=`<div class="opts">${cur.list.map((t,i)=>`<button data-s="${i}"><span class="k"></span>${esc(t)}</button>`).join('')}</div><button class="go" id="check" disabled style="margin-top:20px;width:100%">순서 확인</button>`}
  if(q[1]==='m'){cur.a=shuffle([0,1,2,3]);cur.b=shuffle([0,1,2,3]);o=`<div class="opts pair">${[0,1,2,3].map(i=>`<button data-m="a${cur.a[i]}">${esc(q[3][cur.a[i]][0])}</button><button data-m="b${cur.b[i]}">${esc(q[3][cur.b[i]][1])}</button>`).join('')}</div>`}
- $('#body').innerHTML=`<div class="q pop"><span class="tag ${q[0]}">${q[0]}</span>${again?' <span class="soft">다시 풀어 봐요</span>':''}<h2 tabindex="-1">${esc(q[2])}</h2>${practiceMeta[id]?.그림?`<img style="display:block;max-width:100%;max-height:30vh;margin:0 auto 12px" src="${esc(practiceMeta[id].그림)}" alt="${esc(practiceMeta[id].그림설명||'문제 그림')}">`:''}${o}</div>`;$('#body').scrollTop=0;keepRound();
+ $('#body').innerHTML=`<div class="q"><span class="tag ${q[0]}">${q[0]}</span>${again?' <span class="soft">다시 풀어 봐요</span>':''}<h2 tabindex="-1">${esc(q[2])}</h2>${practiceMeta[id]?.그림?`<img style="display:block;max-width:100%;max-height:30vh;margin:0 auto 12px" src="${esc(practiceMeta[id].그림)}" alt="${esc(practiceMeta[id].그림설명||'문제 그림')}">`:''}${o}</div>`;$('#body').scrollTop=0;keepRound();
 }
 function judge(ok){
  R.state='fb';const{id,q,again}=cur;
@@ -820,7 +827,7 @@ function finishRound(){
  ${miss.length?`<details class="more"><summary><span>틀린 문제 ${miss.length}개 보기</span></summary><ul>${miss.map(i=>`<li>${esc(Q(i)[2])}<b>${esc(answer(Q(i)))}</b></li>`).join('')}</ul></details>`:''}
  ${course&&RHYTHM.coursePool(course).length?`<button class="line" data-course-beat="${course.key}">♫ ${course.name} 리듬으로 복습하기</button>`:''}`);
 }
-function close(){clearInterval(tick);R=null;dropRound();$('#play').hidden=true;$('#play').innerHTML='';document.body.style.overflow='';render();if(view==='sillok')seeNow();track()}
+function close(){clearInterval(tick);R=null;dropRound();$('#play').hidden=true;$('#play').innerHTML='';document.body.style.overflow='';render();if(view==='sillok')seeNow();turn();track()}
 
 function leave(){close();if(!player.asked&&attendance())showNickname()} // 결과 화면을 닫는다. 첫 판 뒤에 한 번만 닉네임을 묻는다
 

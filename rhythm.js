@@ -265,7 +265,7 @@ function finish(){
  if(r.ranked&&r.score>0)ONLINE.submit(r,saved.name,t=>{const e=$('#r-class');if(e&&done===r)e.textContent=t});
 }
 let done=null,entry=null;
-function close(){stop();const el=$('#rhythm');el.hidden=true;el.innerHTML='';document.body.style.overflow='';$('#main').inert=$('header').inert=false;
+function close(){stop();const el=$('#rhythm');el.hidden=true;el.innerHTML='';document.body.style.overflow='';$('#main').inert=$('header').inert=false;if(!calm.matches)$('#main').animate([{opacity:.15},{opacity:1}],{duration:200});
  const target=course&&document.querySelector(`[data-course-beat="${course.key}"]`);course=null;
  (target||$('#to-rhythm'))?.focus({preventScroll:true})}
 

@@ -67,8 +67,8 @@ main{padding-bottom:var(--foot)}}
 .bar{height:14px;border-radius:9px;background:var(--track);overflow:hidden}.bar i{display:block;height:100%;border-radius:9px;background:var(--gold);transition:width .4s}
 section{padding-block:30px}
 /* 첫 화면 */
-.home .stage{height:clamp(150px,29vh,300px)}.home .stage .me{left:max(50%,250px)}
-.pick{position:absolute;z-index:3;left:12px;top:12px;display:flex;align-items:center;gap:7px;min-height:46px;padding:5px 13px 5px 8px;border-radius:12px;background:#fff8e6;color:#14233d;box-shadow:0 3px 0 #14233d30;font:400 19px/1 Jua,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}.pick svg{width:30px;height:30px}.pick i{border:6px solid #0000;border-top:8px solid var(--deep);margin:7px 0 0 1px}
+.home .stage{height:clamp(150px,29vh,300px)}
+.pick{display:flex;align-items:center;gap:8px;width:100%;margin-bottom:10px;padding:5px 14px 5px 10px;border:2px solid var(--line);border-radius:14px;background:var(--card);font:400 19px/1 Jua,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}.pick svg{width:30px;height:30px}.pick i{border:6px solid #0000;border-top:8px solid var(--blue);margin:7px 0 0 auto}
 @media(max-height:660px){.home .stage{height:clamp(140px,26vh,300px)}}
 .status{padding-block:12px 0}
 .status .row{align-items:baseline;flex-wrap:wrap;gap:2px 10px}.status h2{font-size:28px}.status .row small{color:var(--soft)}
@@ -101,7 +101,7 @@ section{padding-block:30px}
 .soon{position:relative;overflow:hidden;min-height:124px;padding:12px 16px 34px;background:linear-gradient(var(--shade),var(--shade)),var(--sky)}.soon.one{grid-column:1/-1;min-height:96px}.soon b{display:block;font:400 19px/1.2 Jua,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}.soon small{display:block;margin-top:4px;font-size:14px;line-height:1.4}.soon em{position:absolute;left:16px;bottom:9px;display:flex;align-items:center;gap:4px;font-style:normal;font-size:13px}.soon em svg{width:14px}.soon .big{position:absolute;right:-8px;bottom:-14px;width:72px;opacity:.6;filter:var(--dim)}
 .foot{padding-block:24px;font-size:14px;color:var(--soft)}
 @media(min-width:760px){.home{max-width:1040px;margin:22px auto 0;padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px));display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:30px;align-items:center}
-.home .stage{height:clamp(170px,44vh,360px);border-radius:16px}.home .stage .me{left:max(55%,290px)}.home .status{padding:0;margin:0;width:100%}
+.home .stage{height:clamp(170px,44vh,360px);border-radius:16px}.home .status{padding:0;margin:0;width:100%}
 .bands,.groups{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:1040px;margin:26px auto 0;padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px))}.band{height:186px;border-radius:14px}.road-band{height:150px}.drum-band>svg{height:158px;left:auto;right:18px;bottom:14px;transform:none}.canvas{--h:158px;left:50%;justify-content:end}
 .groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-top:6px}.picking{margin-top:20px}.other{max-width:1040px}.group{display:flex;flex-direction:column;gap:10px}.group h3{padding:0;margin:0}.group .band,.group .soon{height:140px;border-radius:14px}
 .gates{display:none}.spread{display:block}.spread .group .band,.spread .group .soon{height:122px;min-height:0}.spread .shades{bottom:-76px}}
@@ -202,7 +202,7 @@ details{border-top:1px solid var(--line);padding:10px 0}summary{cursor:pointer;f
 .speed-table th,.speed-table td{padding:8px;border-bottom:1px solid var(--line)}
 .speed-table tbody th{font-weight:500}
 /* 문제 풀기 */
-#play{position:fixed;inset:0;background:var(--bg);z-index:10;display:flex;flex-direction:column}
+#play{position:fixed;inset:0;overflow:hidden;background:var(--bg);z-index:10;display:flex;flex-direction:column}
 #play[hidden]{display:none}
 .top{display:flex;align-items:center;gap:12px;padding-block:10px;width:100%;flex:none}.top .bar{flex:1}
 .clock{font:20px Jua,sans-serif;font-variant-numeric:tabular-nums;background:var(--tint);padding:6px 12px;border-radius:12px}
@@ -223,7 +223,7 @@ details{border-top:1px solid var(--line);padding:10px 0}summary{cursor:pointer;f
 @keyframes trail-jump{0%,100%{transform:scale(1.04,.96)}43%{transform:translateY(-13px) rotate(-4deg) scale(.98,1.04)}}
 @keyframes trail-nod{35%{transform:rotate(7deg) scale(1.04,.97)}70%{transform:rotate(-4deg)}}
 @media(max-width:560px){.quiz-trail{height:78px}.trail-track{inset-inline:39px}.trail-mover{height:64px}.trail-speech{font-size:13px}}
-.body{position:relative;flex:1;min-height:0;overflow-y:auto;width:100%;overscroll-behavior:contain}.q{max-width:720px;margin:auto;padding:14px max(16px,env(safe-area-inset-right,0px)) 28px max(16px,env(safe-area-inset-left,0px))}
+.body{position:relative;flex:1;min-height:0;overflow:hidden auto;width:100%;overscroll-behavior:contain}.q{max-width:720px;margin:auto;padding:14px max(16px,env(safe-area-inset-right,0px)) 28px max(16px,env(safe-area-inset-left,0px))}
 .tag{display:inline-block;background:var(--deep);color:#fff;border-radius:9px;padding:3px 12px;font:16px Jua,sans-serif}.tag.사건{background:#6b3f22}.tag.인물{background:#7b3b8c}
 .q h2{margin:12px 0 20px;font-size:clamp(23px,4.6vw,31px);line-height:1.35}
 .opts{display:grid;gap:10px}.opts.ox{grid-template-columns:1fr 1fr}.opts.ox button{font-size:72px;line-height:1;min-height:150px;text-align:center}
@@ -279,7 +279,12 @@ dialog{border:0;border-radius:22px;background:var(--card);color:var(--ink);paddi
 #nickname-form .save-note{font-size:14px;color:var(--soft);margin-top:12px}
 #nickname-form .row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0 4px}
 #nickname-form button{font-size:18px;line-height:1.3;padding:10px 4px;min-height:46px;border-radius:13px;box-shadow:none}
-.pop{animation:p .35s}@keyframes p{0%{transform:scale(.94)}60%{transform:scale(1.03)}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* 넘기기: 문제는 옆으로, 설명과 창은 아래에서. 모두 0.2초 안팎이고 도중에 눌러도 바로 눌린다 */
+.q{animation:turn .22s ease-out}.fb,.finish,.r-set,.r-end{animation:rise .22s ease-out}#play,#rhythm{animation:fade .16s ease-out}dialog[open]{animation:rise .16s ease-out}
+@keyframes turn{from{opacity:0;transform:translateX(36px)}}@keyframes rise{from{opacity:0;transform:translateY(18px)}}@keyframes fade{from{opacity:0}}
+/* 옆으로 미는 동안 폰 화면이 넓어지며 축소되지 않게 자른다. clip을 모르는 옛 아이폰에서는 turn()이 밀지 않고 밝아지기만 한다 */
+@supports(overflow:clip){html{overflow-x:clip}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .ledger{margin-top:30px}.ledger:first-child{margin-top:0}
 .ledger .row,.controls{display:flex;flex-wrap:wrap;gap:8px}
 .ledger .snapshot{display:grid;grid-template-columns:1fr auto;align-items:center;padding:12px 0;border-top:1px solid var(--line);font-size:14px}
