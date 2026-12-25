@@ -10,8 +10,8 @@ const PUZZLES=[
  {id:'inwangjesaekdo',name:'인왕제색도',ext:'jpeg',width:256,height:143}
 ];
 const PLAYER_KEY=PROFILES.key('sillok-player-v1'), NAME_LIMIT=16, SPEED_LIMIT=10;
-const NAV={rank:RHYTHM.board,time:vTime,path:vPath,sillok:vSillok,log:vLog,shop:vShop,puzzle:vPuzzle,speed:vSpeed};
-const PARENT={speed:'rank',puzzle:'path',sillok:'path'}; // 메뉴에 없는 화면과 그 위 화면
+const NAV={rank:RHYTHM.board,time:vTime,path:vPath,pick:vPick,sillok:vSillok,log:vLog,shop:vShop,puzzle:vPuzzle,speed:vSpeed};
+const PARENT={speed:'rank',puzzle:'path',sillok:'path',pick:'path'}; // 메뉴에 없는 화면과 그 위 화면
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const day=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -40,7 +40,7 @@ function migrateGrowth(g){
 }
 function clean(o){ // 저장된 값은 모양을 확인하고 쓴다
  o=o&&typeof o==='object'?o:{};
- const s={rev:int(o.rev),uid:typeof o.uid==='string'?o.uid:'',xp:int(o.xp),coin:int(o.coin),streak:int(o.streak),best:int(o.best),charm:int(o.charm,3),last:/^\d{4}-\d\d-\d\d$/.test(o.last)?o.last:'',mute:!!o.mute,days:{},seen:{},stars:{},own:[],wear:[]};
+ const s={rev:int(o.rev),uid:typeof o.uid==='string'?o.uid:'',xp:int(o.xp),coin:int(o.coin),streak:int(o.streak),best:int(o.best),charm:int(o.charm,3),last:/^\d{4}-\d\d-\d\d$/.test(o.last)?o.last:'',mute:!!o.mute,course:COURSES.some(c=>c.key===o.course)?o.course:'',days:{},seen:{},stars:{},own:[],wear:[]};
  for(const[k,v]of Object.entries(o.days||{}))if(/^\d{4}-\d\d-\d\d$/.test(k))s.days[k]=int(v);
  for(const[k,v]of Object.entries(o.seen||{}))if(/^\d+-\d+$/.test(k)&&Q(k)!==undefined&&Array.isArray(v))s.seen[k]=[int(v[0]),int(v[1]),v[2]?1:0];
  for(let i=0;i<=MIX;i++)s.stars[i]=int(o.stars?.[i],3);
@@ -297,17 +297,20 @@ function show(v){view=v;month=0;render();seeNow()}
 const courseNormal=c=>courseIds(c).filter(id=>ALL.includes(id));
 const isOpen=c=>!!(courseNormal(c).length||RHYTHM.coursePool(c).length);
 /* 첫 화면의 그림 띠. 배움길마다 다른 그림으로 보여 준다 */
-function roadBand(n,l){ // 실록 배움길: 별을 받은 시대는 금색, 지금 차례에는 내 캐릭터가 서 있다
+function roadBand(n,l,pick){ // 실록 배움길: 별을 받은 시대는 금색, 지금 차례에는 내 캐릭터가 서 있다
  const at=[...Array(MIX+1)].map((_,i)=>[9+i*(82/MIX),i%2?92:112]);
  const line='M-4 104 '+at.map(([x,y],i)=>{const [a,b]=i?at[i-1]:[-4,104],h=(x-a)/2;return `C${a+h} ${b} ${x-h} ${y} ${x} ${y}`}).join('')+'S98 100 104 100';
- return `<button class="band road-band land${l}" data-view="sillok"><svg viewBox="0 0 100 136" preserveAspectRatio="none" aria-hidden="true"><path class="h0" d="M0 74C13 44 23 52 36 72S64 40 77 58 95 60 100 50V136H0z"/><path class="h1" d="M0 96C15 74 28 92 44 88S77 66 100 84V136H0z"/><path class="rd" d="${line}"/><path class="rd dash" d="${line}"/></svg>
+ return `<button class="band road-band land${l}" ${pick?'data-pick=""':'data-view="sillok"'}><svg viewBox="0 0 100 136" preserveAspectRatio="none" aria-hidden="true"><path class="h0" d="M0 74C13 44 23 52 36 72S64 40 77 58 95 60 100 50V136H0z"/><path class="h1" d="M0 96C15 74 28 92 44 88S77 66 100 84V136H0z"/><path class="rd" d="${line}"/><path class="rd dash" d="${line}"/></svg>
  ${at.map(([x,y],i)=>i===n?`<span class="walker" style="left:${x}%;bottom:${130-y}px" aria-hidden="true">${hero(l)}</span>`:`<i class="${S.stars[i]?'on':''}" style="left:${x}%;bottom:${136-y}px"></i>`).join('')}
- <span class="tx"><b>실록 배움길</b><small>다음은 ${unitName(n)}</small></span><em>${star(true)}<span aria-label="별 ${(MIX+1)*3}개 중 ${starTotal()}개">${starTotal()}/${(MIX+1)*3}</span></em></button>`;
+ <span class="tx"><b>실록 배움길</b><small>다음은 ${unitName(n)}</small></span>${pick&&!myCourse()?NOW_TAG:`<em>${star(true)}<span aria-label="별 ${(MIX+1)*3}개 중 ${starTotal()}개">${starTotal()}/${(MIX+1)*3}</span></em>`}</button>`;
 }
-function courseBand(c,i){ // 풀 문제가 있는 배움길. 누르면 일반 퀴즈, 오른쪽 위 글씨는 리듬 복습
+const NOW_TAG='<strong class="now-tag">지금 배우는 중</strong>';
+const myCourse=()=>COURSES.find(c=>c.key===S.course&&isOpen(c)); // 고른 배움길. 없으면 실록 배움길
+function courseBand(c,i,pick){ // 풀 문제가 있는 배움길. 누르면 일반 퀴즈, 오른쪽 위 글씨는 리듬 복습
  const quiz=courseNormal(c).length,beat=RHYTHM.coursePool(c).length,who=c.key==='figures';
  const art=who?`<span class="shades" aria-hidden="true">${[2,0,3,1].map(k=>hero(k)).join('')}<em>?</em></span>`:`<svg class="big" viewBox="0 0 80 80" aria-hidden="true">${ICON[c.art]}</svg>`;
  const body=`${art}<span class="tx"><b>${c.name}</b><small>${who?'이 사람은 누구일까요?':c.desc}</small></span>`;
+ if(pick)return `<div class="band course-band tone${i%4}"><button data-pick="${c.key}">${body}</button>${myCourse()===c?NOW_TAG:''}</div>`;
  return `<div class="band course-band tone${i%4}">${quiz?`<button data-course="${c.key}">${body}</button>${beat?`<button class="beat" data-course-beat="${c.key}" aria-label="${c.name} 리듬으로 복습하기">♫ 리듬으로</button>`:''}`:`<button data-course-beat="${c.key}">${body}</button>`}</div>`;
 }
 const DRUM=`<svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="98" fill="#7c3f1d"/><circle cx="100" cy="100" r="88" fill="#fbeecb"/>${[...Array(20)].map((_,i)=>`<circle cx="100" cy="7" r="3.4" fill="#f5b829" transform="rotate(${i*18} 100 100)"/>`).join('')}<g transform="translate(100 100)">${['#d3372b','#1b4fa8','#f5b829'].map((c,i)=>`<path transform="rotate(${i*120})" d="M0 0A27 27 0 0 1 0-54A54 54 0 0 1 46.800 27A27 27 0 0 0 0 0z" fill="${c}"/>`).join('')}</g></svg>`;
@@ -320,10 +323,11 @@ const LOCK='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-wi
 function soonTile(c,i,one){ // 아직 문제가 없는 배움길. 누를 수 없고 이름과 그림만 보여 준다
  return `<div class="soon tone${i%4} ${one?'one':''}"><svg class="big" viewBox="0 0 80 80" aria-hidden="true">${ICON[c.art]}</svg><b>${c.name}</b><small>${c.desc}</small><em>${LOCK}출시 예정</em></div>`;
 }
-function courseGroups(){ // 배움길을 묶음(입문·시대순, 주제별, 한능검 대비)으로 나눈다. 과정은 자기 묶음 안에만 둔다
- return `<section class="groups"><h2>다른 배움길</h2>${[...new Set(COURSES.map(c=>c.group))].map(group=>{
+const toneOf=c=>COURSES.indexOf(c)+2;
+function vPick(){ // 배움길 고르기. 묶음(입문·시대순, 주제별, 한능검 대비)마다 과정을 모두 보여 준다
+ return `${courseTop('배움길 고르기')}<div class="bands picking">${roadBand(nextUnit(),rank(growNow()).i,true)}</div><section class="groups">${[...new Set(COURSES.map(c=>c.group))].map(group=>{
   const list=COURSES.filter(c=>c.group===group),wait=list.filter(c=>!isOpen(c));
-  return `<div class="group"><h3>${group}</h3>${list.map(c=>{const tone=COURSES.indexOf(c)+2;return isOpen(c)?courseBand(c,tone):soonTile(c,tone,wait.length%2&&c===wait[wait.length-1])}).join('')}</div>`}).join('')}</section>`;
+  return `<div class="group"><h3>${group}</h3>${list.map(c=>{const tone=toneOf(c);return isOpen(c)?courseBand(c,tone,true):soonTile(c,tone,wait.length%2&&c===wait[wait.length-1])}).join('')}</div>`}).join('')}</section>`;
 }
 const starTotal=()=>Object.values(S.stars).reduce((sum,n)=>sum+n,0);
 function vPath(){
@@ -332,11 +336,12 @@ function vPath(){
  const goal=fin?`${DAYS}단계 도전 완주!`:full?'오늘은 다 올랐어요':`${STEP-g%STEP}닢 모으면 ${next}`;
  const fell=rank(S.grow).n-lv.n;
  const tell=done||fin?'':lost?`${lost}일 빠져서 ${fell>0?`${fell}단계 내려갔어요`:'연속 기록이 끊겼어요'}. 다시 올라가 봐요!`:used?'빠진 날은 부적이 지켜 주었어요. 오늘도 한 판!':'';
- return `<div class="home"><div class="stage">${scene(lv.i)}${hero(lv.i,S.wear,'me')}</div>
+ const mine=myCourse(),go=!mine?`data-unit="${n}"`:courseNormal(mine).length?`data-course="${mine.key}"`:`data-course-beat="${mine.key}"`,name=mine?mine.name:'실록 배움길';
+ return `<div class="home"><div class="stage">${scene(lv.i)}${hero(lv.i,S.wear,'me')}<button class="pick" data-view="pick" aria-label="배움길 바꾸기. 지금은 ${name}"><svg viewBox="0 0 80 80" aria-hidden="true">${ICON[mine?mine.art:'palace']}</svg>${name}<i></i></button></div>
  <div class="status wrap"><div class="row"><h2>${lv.name}</h2><small>${PROFILES.list().length>1&&player.name?esc(player.name)+' · ':''}${goal}</small></div><div class="bar"><i style="width:${fin||full?100:g%STEP/STEP*100}%"></i></div>
- ${tell?`<p class="${lost?'warn':''}">${tell}</p>`:''}<button class="go" data-unit="${n}">${done?'5분 더 풀기':'오늘의 5분 시작'}</button>${fin?'<button class="sub" id="anew">새 도전 시작하기</button>':''}</div></div>
- <div class="bands">${roadBand(n,lv.i)}${drumBand()}${paintBand()}</div>
- ${courseGroups()}
+ ${tell?`<p class="${lost?'warn':''}">${tell}</p>`:''}<button class="go" ${go}>${done?'5분 더 풀기':'오늘의 5분 시작'}</button>${fin?'<button class="sub" id="anew">새 도전 시작하기</button>':''}</div></div>
+ <div class="bands">${mine?courseBand(mine,toneOf(mine)):roadBand(n,lv.i)}${drumBand()}${paintBand()}</div>
+ <div class="wrap other"><button class="sub" data-view="pick">다른 배움길 보기</button></div>
  ${canInstall()?'<ul class="list wrap"><li><button id="to-install"><img src="assets/icon-180.png" alt="" width="42" height="42"><span><b>홈 화면에 추가하기</b><small>아이폰에서 오래 쉬면 기록이 지워질 수 있어요</small></span></button></li></ul>':''}
  ${practiceIds.length?`<div class="wrap" style="margin-top:24px">${customPractice()}</div>`:''}
  <p class="foot wrap">신분 오르기는 놀이예요. 실제 조선에서는 태어난 집안에 따라 신분이 정해져 바꾸기가 아주 어려웠어요.</p>`;
@@ -845,6 +850,7 @@ addEventListener('popstate',()=>{
 /* ---------- 누르기와 자판 ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.view)show(d.view);
+ else if(d.pick!==undefined)changeProgress(()=>{S.course=d.pick;save('배움길 고르기');show('path');$('.pick').focus({preventScroll:true})});
  else if(d.course)start(d.course);
  else if(d.courseBeat){
   if(!$('#play').hidden)close();
