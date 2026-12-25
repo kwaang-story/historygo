@@ -243,7 +243,7 @@ function finish(){
  stop();done=r;const el=$('#rhythm');el.style.background=INK[0];
  el.innerHTML=`<div class="r-end"><p class="r-sub">${r.ranked?r.name:'연습 (최고 기록에는 넣지 않아요)'} · ${r.bpm} BPM</p><h2>${r.right===r.list.length?'모두 맞혔어요!':'한 판 끝!'}</h2><p class="r-total">${r.score.toLocaleString()}점${fresh?'<span class="r-new">새 최고 기록!</span>':''}</p>
  <dl><div><dt>맞힌 수</dt><dd>${r.right}/${r.list.length}</dd></div><div><dt>최고 기록</dt><dd>${best(r.menu,r.bpm).toLocaleString()}</dd></div><div><dt>최고 연속</dt><dd>${r.max}</dd></div><div><dt>박자 딱!</dt><dd>${r.near}</dd></div></dl>
- ${mine?`<div class="r-name"><label for="r-name">랭킹 ${place+1}위!<small>진짜 이름 말고 별명</small></label><input id="r-name" maxlength="8" autocomplete="off" placeholder="나그네" value="${esc(saved.name)}"></div>`:''}<p id="r-class" aria-live="polite"></p>
+ ${mine?`<div class="r-name"><label for="r-name">랭킹 ${place+1}위!<small>진짜 이름 말고 별명</small></label><input id="r-name" maxlength="8" autocomplete="off" placeholder="나그네" value="${esc(saved.name)}"></div>`:''}<p id="r-class" aria-live="polite"></p><p id="r-attend" aria-live="polite"></p>
  <div class="r-miss" tabindex="0" role="region" aria-label="틀린 문제">${r.miss.length?`<h3>틀린 문제 ${r.miss.length}개</h3><ul>${r.miss.map(i=>`<li>${quiz(i)[2].replace(/</g,'&lt;')}<b>${esc(quiz(i)[3])}</b></li>`).join('')}</ul>`:'<h3>틀린 문제가 없어요. 참 잘했소!</h3>'}</div>
  <div class="r-btns"><button class="go" data-rstart="new">한 판 더</button>${r.miss.length?'<button class="sub" data-rstart="miss">틀린 문제만 다시</button>':''}<button class="sub" id="r-home">메뉴로</button></div></div>`;
  if(course){
@@ -251,6 +251,7 @@ function finish(){
   el.querySelector('dl').children[1].innerHTML='<dt>정답률</dt><dd>'+Math.round(100*r.right/r.list.length)+'%</dd>';
  }
  el.scrollTop=0;el.querySelector('.r-btns button').focus({preventScroll:true});
+ if(r.right)dispatchEvent(new Event('rhythm-end')); // 하나라도 맞힌 판은 출석이다. 기록은 app.js가 한다
  if(r.ranked&&r.score>0)ONLINE.submit(r,saved.name,t=>{const e=$('#r-class');if(e&&done===r)e.textContent=t});
 }
 let done=null,entry=null;
