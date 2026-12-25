@@ -191,7 +191,11 @@ function save(reason='학습 기록'){
 }
 function updateStatus(){
  const el=$('#sync-status');
- if(el)el.textContent=storageError?(notice||'저장 실패 · 기록에서 파일로 백업해 주세요'):signedIn?account.label():ready?'계정 연결됨':backupError?'자동 백업 실패 · 기록에서 파일로 백업해 주세요':notice;
+ if(!el)return;
+ const fail=storageError||browserOnly()&&backupError;
+ el.textContent=storageError?(notice||'저장 실패 · 기록에서 파일로 백업해 주세요'):signedIn?account.label():ready?'계정 연결됨':backupError?'자동 백업 실패 · 기록에서 파일로 백업해 주세요':notice;
+ el.classList.toggle('fail',fail);
+ if(fail)el.insertAdjacentHTML('beforeend','<button class="sub" id="to-backup">설정·백업 열기</button>'); // 어느 화면, 어느 탭에서든 보인다
 }
 async function connect(){
  try{
@@ -324,7 +328,7 @@ function turn(from){
  const tab=v=>TABS.indexOf(PARENT[v]||v),way=from&&CSS.supports('overflow','clip')?Math.sign(tab(view)-tab(from)||!!PARENT[view]-!!PARENT[from]):0; // 문제 풀기를 닫을 때는 제자리에서 밝아진다
  $('#main').animate([{opacity:.15,transform:`translateX(${way*28}px)`},{opacity:1,transform:'none'}],{duration:200,easing:'ease-out'});
 }
-function show(v){const from=view;view=v;month=0;render();seeNow();turn(from)}
+function show(v){const from=view;if(from!=='sillok'||v!=='time')delete PARENT.time;view=v;month=logTab=0;render();seeNow();turn(from)}
 const courseNormal=c=>courseIds(c).filter(id=>ALL.includes(id));
 const isOpen=c=>!!(courseNormal(c).length||RHYTHM.coursePool(c).length);
 /* 첫 화면의 그림 띠. 배움길마다 다른 그림으로 보여 준다 */
@@ -387,7 +391,7 @@ function vPath(){
  <p class="foot wrap">신분 오르기는 놀이예요. 실제 조선에서는 태어난 집안에 따라 신분이 정해져 바꾸기가 아주 어려웠어요.</p>`;
 }
 /* 실록 배움길: 시대 여덟 곳을 잇는 꼬불꼬불한 길. 높이는 index.html의 .path와 맞춘다 */
-const STOP=112,NOW=286,TOP=22,SIDE=[25,75];
+const STOP=138,NOW=286,TOP=22,SIDE=[25,75];
 function pathLand(count,n){
  const H=TOP+STOP*(count-1)+NOW+40,at=[];
  for(let i=0,y=TOP;i<count;i++){at.push([SIDE[i%2],y+(i===n?NOW-94:STOP/2)]);y+=i===n?NOW:STOP}
@@ -398,9 +402,9 @@ function pathLand(count,n){
 }
 const TREE='<svg class="tree" viewBox="0 0 40 60" aria-hidden="true"><path d="M17 34h6v24h-6z"/><ellipse cx="20" cy="22" rx="18" ry="21"/></svg>';
 function pathNode(u,i,n,l,done){
- const stars=S.stars[i]||0,label=`<b>${u.name}</b><small>${u.kings}</small>`;
- if(i===n)return `<li class="now ${i%2?'r':''}"><div class="stand">${hero(l,S.wear)}</div><div class="say">${label}<small>${u.years}년</small>${starRow(stars)}</div><button class="go" data-unit="${i}">${done?'5분 더 풀기':'오늘의 5분 시작'}</button></li>`;
- return `<li class="${i%2?'r':''}">${TREE}<button class="stop" data-unit="${i}"><span class="disc">${icon(u.icon)}</span><span class="tagline">${label}${starRow(stars)}</span></button></li>`;
+ const stars=S.stars[i]||0,era=i===MIX?'':`<button class="era" data-era="${i}" aria-label="${u.name} 연표 보기">연표 보기</button>`,label=`<b>${u.name}</b><small>${u.kings}</small>`;
+ if(i===n)return `<li class="now ${i%2?'r':''}"><div class="stand">${hero(l,S.wear)}</div><div class="say">${label}<small>${u.years}년</small>${starRow(stars)}${era}</div><button class="go" data-unit="${i}">${done?'5분 더 풀기':'오늘의 5분 시작'}</button></li>`;
+ return `<li class="${i%2?'r':''}">${TREE}<button class="stop" data-unit="${i}"><span class="disc">${icon(u.icon)}</span><span class="tagline">${label}${starRow(stars)}</span></button>${era}</li>`;
 }
 const courseTop=(title,side='')=>`<div class="course-top"><div class="wrap"><button class="back" data-view="path" aria-label="배움길로 돌아가기"><svg viewBox="0 0 9 16" aria-hidden="true"><path d="M8 1 1 8l7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>${title}</h2>${side}</div></div>`;
 function vSillok(){
@@ -417,7 +421,7 @@ function seeNow(){ // 이번 차례가 첫 화면에 안 보이면 그 자리로
 }
 function vTime(){ // 길 하나로 이어진 연표. 사건 사이의 간격은 실제 햇수를 따른다
  let last=0;
- return `<section class="years"><div class="wrap"><h2>조선 연표</h2></div>${UNITS.map((u,i)=>`<div class="age land${[1,2,3,0][i%4]}"><svg class="big" viewBox="0 0 80 80" aria-hidden="true">${ICON[u.icon]}</svg><h3>${u.name}</h3><small>${u.kings}<br>${u.years}년</small><ol>${TIMELINE[i].map(([y,t])=>{const gap=last?y-last:0;last=y;return `<li style="--gap:${Math.min(gap,40)*1.5}px">${gap>=20?`<i>${gap}년 뒤</i>`:''}<b>${y}</b><span>${t}</span></li>`}).join('')}</ol><button data-unit="${i}">이 시대 문제 풀기</button></div>`).join('')}</section>`;
+ return `<section class="years"><div class="wrap"><h2>조선 연표</h2></div>${UNITS.map((u,i)=>`<div class="age land${[1,2,3,0][i%4]}"><svg class="big" viewBox="0 0 80 80" aria-hidden="true">${ICON[u.icon]}</svg><h3 tabindex="-1">${u.name}</h3><small>${u.kings}<br>${u.years}년</small><ol>${TIMELINE[i].map(([y,t])=>{const gap=last?y-last:0;last=y;return `<li style="--gap:${Math.min(gap,40)*1.5}px">${gap>=20?`<i>${gap}년 뒤</i>`:''}<b>${y}</b><span>${t}</span></li>`}).join('')}</ol><button data-unit="${i}">이 시대 문제 풀기</button></div>`).join('')}</section>`;
 }
 const attendance=()=>Object.values(S.days).filter(Boolean).length;
 const wrongs=(level)=>ALL.filter(i=>S.review[i]&&(level===undefined?S.review[i].level<2:S.review[i].level===level)).sort((a,b)=>S.seen[b][1]-S.seen[a][1]);
@@ -444,6 +448,12 @@ function ladder(){
  <p class="wrap climbed">${DAYS}단계 중 <b>${lv.n}단계</b>예요. 도전 ${dayNo(S.begin)}일째이고, 하루에 최대 2단계씩 올라요.</p>
  <p class="wrap climbed" id="rank-story" aria-live="polite">${RANKS[lv.i].d}</p>${lv.i?'<p class="wrap climbed">계단을 누르면 지나온 신분 이야기도 볼 수 있어요.</p>':''}`;
 }
+let logTab=0; // 0 성장, 1 오답 노트, 2 설정·백업
+function openLog(i){
+ logTab=i;
+ document.querySelectorAll('[data-log]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.log===i));
+ document.querySelectorAll('[data-page]').forEach(p=>p.hidden=+p.dataset.page!==i);
+}
 function vLog(){
  const now=new Date(),m=new Date(now.getFullYear(),now.getMonth()+month,1),y=m.getFullYear(),mo=m.getMonth(),len=new Date(y,mo+1,0).getDate();
  let c='일월화수목금토'.split('').map(d=>`<div class="h">${d}</div>`).join('')+'<div></div>'.repeat(m.getDay());
@@ -451,15 +461,16 @@ function vLog(){
  const cat=['시대','사건','제도·문화','인물'].map(k=>{let a=0,b=0;for(const i in S.seen)if(Q(i)?.[0]===k){a+=S.seen[i][0];b+=S.seen[i][0]+S.seen[i][1]}return[k,b?Math.round(a/b*100):0,b]});
  const plays=countPlays(S);
  const name=esc(player.name)||'나그네',run=streakNow(),met=ALL.filter(id=>S.seen[id]).length;
- return `<section class="wrap logbook"><div class="row"><h2>${name}의 기록</h2>${canSwitch()?'<button class="sub" id="switch-user">사용자 바꾸기</button>':''}</div>
+ return `<div class="now-book"><section class="wrap logbook"><div class="row"><h2>${name}의 기록</h2>${canSwitch()?'<button class="sub" id="switch-user">사용자 바꾸기</button>':''}</div>
  <div class="month"><button id="prev" aria-label="이전 달">◀</button><h3>${y}년 ${mo+1}월</h3><button id="next" aria-label="다음 달" ${month>=0?'disabled':''}>▶</button></div><div class="cal">${c}</div>
- <p class="told">${attendance()?`${plays?`<b>${attendance()}일</b> 나와서 <b>${plays}판</b>을 풀었어요.`:`<b>${attendance()}일</b> 나왔어요.`} ${run>1?`<b>${run}일째</b> 빠지지 않고 있어요.`:S.days[day()]?'오늘도 출석했어요.':'오늘 한 판 풀면 출석이에요.'}`:'첫 판을 마치면 엽전이 하나 찍혀요.'}</p></section>
- ${ladder()}
- <section class="wrap logbook">${summaryPanel()}
+ <p class="told annal"><small>사관은 적는다</small>${attendance()?`${name}${closed(name)?'이':'가'} <b>${attendance()}일</b> 나와 ${plays?`<b>${plays}판</b>을 풀었다.`:'리듬을 익혔다.'} ${run>1?`<b>${run}일째</b> 하루도 거르지 않았다.`:S.days[day()]?'오늘도 나왔다.':'오늘은 아직 나오지 않았다.'}`:'아직 적을 것이 없다. 첫 판을 마치면 달력에 엽전이 찍힌다.'}</p></section>
+ <section class="rise">${ladder()}</section></div>
+ <div class="tabs logtabs wrap" role="group" aria-label="기록 나누어 보기">${['성장','오답 노트','설정·백업'].map((t,i)=>`<button data-log="${i}" aria-pressed="${i===logTab}">${t}</button>`).join('')}</div>
+ <section class="wrap logbook" data-page="0" ${logTab===0?'':'hidden'}>${summaryPanel()}
  <div class="ledger"><h2>무엇을 잘 알고 있나요?</h2>${cat.map(([k,p,b])=>`<div class="skill"><div class="row"><span>${k}</span><span>${b?`정답률 ${p}%`:'아직 기록이 없어요'}</span></div><div class="bar"><i style="width:${p}%"></i></div></div>`).join('')}
- <p>전체 ${ALL.length}문제 가운데 <b>${met}문제</b>를 만나 보았어요.</p></div>
- ${reviewPanel()}
- <div class="ledger"><div class="row"><h2>설정</h2><button class="sub" id="mute">${S.mute?'소리 켜기':'소리 끄기'}</button></div>${storagePanel()}</div></section>`;
+ <p>전체 ${ALL.length}문제 가운데 <b>${met}문제</b>를 만나 보았어요.</p></div></section>
+ <section class="wrap logbook" data-page="1" ${logTab===1?'':'hidden'}>${reviewPanel()}</section>
+ <section class="wrap logbook" data-page="2" ${logTab===2?'':'hidden'}><div class="ledger"><div class="row"><h2>설정</h2><button class="sub" id="mute">${S.mute?'소리 켜기':'소리 끄기'}</button></div>${storagePanel()}</div></section>`;
 }
 function summaryPanel(){
  const counts=Object.values(S.seen),total=counts.reduce((n,s)=>n+s[0]+s[1],0),correct=counts.reduce((n,s)=>n+s[0],0);
@@ -492,7 +503,7 @@ function reviewPanel(){
 function storagePanel(){
  const rows=browserOnly()?snapshots():[];
  const label=storageError?'저장 실패':signedIn?account.label():ready?'계정 연결됨':S.savedAt?'저장됨 · '+new Date(S.savedAt).toLocaleString('ko-KR'):'이 브라우저';
- return `<details id="storage-panel"><summary>기록 저장 및 복원 · ${esc(label)}</summary>
+ return `<details id="storage-panel" open><summary>기록 저장 및 복원 · ${esc(label)}</summary>
  ${browserOnly()?`<h3>자동 백업 · ${rows.length} / ${LIMIT}</h3>
  <p>이 사용자만의 최근 기록 5개를 이 브라우저에 보관해요. 사이트 데이터를 지우면 백업도 사라져요.${apple&&!installed?' 아이폰 사파리는 일주일 넘게 쉬면 저절로 지울 수도 있어요. 홈 화면에 추가하면 더 오래 남아요.':''}</p>
  ${rows.map(({time,progress:p,reason})=>`<div class="row snapshot">
@@ -531,7 +542,7 @@ function applyBackup(progress,name,expected,damaged,from='log'){
  }
  if(name!==undefined){player.asked=true;savePlayer()}
  notice='선택한 학습 기록을 복구했어요.';render();
- if($('#storage-panel'))$('#storage-panel').open=true;
+ if($('#storage-panel')){openLog(2);$('#storage-panel').open=true}
 }
 async function restore(read,sorry){
  const expected=S.rev,from=view;
@@ -573,7 +584,7 @@ function puzzleBoard({id,name,ext,width,height}){
  const {pieces}=S.puzzles[id],src=`assets/puzzles/${id}.${ext}`;
  return pieces.length===PIECES
   ?`<img class="puzzle-complete" style="--ratio:${width/height}" src="${src}" width="${width}" height="${height}" alt="${name}">`
-  :`<span class="puzzle-board" style="--art:url('${src}');--ratio:${width/height};aspect-ratio:${width}/${height}" aria-hidden="true">${Array.from({length:PIECES},(_,i)=>pieces.includes(i)?`<span class="piece found" style="background-position:${i%3*50}% ${Math.floor(i/3)*100}%"></span>`:'<span class="piece"></span>').join('')}</span>`;
+  :`<span class="puzzle-board" style="--art:url('${src}');--ratio:${width/height};aspect-ratio:${width}/${height}" aria-hidden="true">${Array.from({length:PIECES},(_,i)=>`<span class="piece ${pieces.includes(i)?'found':''}" style="background-position:${i%3*50}% ${Math.floor(i/3)*100}%"></span>`).join('')}</span>`;
 }
 function vPuzzle(){
  const cards=PUZZLES.map(p=>{
@@ -589,7 +600,7 @@ function vSpeed(){
  <p class="soft">퀴즈를 시작할 때의 신분으로 기록해요. ${ROUND}문제를 모두 풀고 첫 시도에 80% 이상 맞히면, 닉네임별 가장 빠른 기록이 남아요.</p>
  <p class="row speed-name"><span>내 닉네임 <b>${esc(player.name)||'없음'}</b></span><button class="sub" id="edit-name">${player.name?'바꾸기':'정하기'}</button></p>
  <div class="pills" role="group" aria-label="신분">${RANKS.map((r,i)=>`<button data-speed="${i}" aria-pressed="${i===speedRank}">${r.n}</button>`).join('')}</div>
- ${rows.length?`<table class="speed-table"><thead><tr><th scope="col">순위</th><th scope="col">닉네임</th><th scope="col">시간</th><th scope="col">정답</th></tr></thead><tbody>${results}</tbody></table>`:'<p class="soft speed-empty">아직 기록이 없어요.</p>'}</div></div>`;
+ ${rows.length?`<table class="speed-table"><thead><tr><th scope="col">순위</th><th scope="col">닉네임</th><th scope="col">시간</th><th scope="col">정답</th></tr></thead><tbody>${results}</tbody></table>`:'<div class="none"><b>아직 기록이 없어요</b></div>'}</div></div>`;
 }
 /* 아이폰 사파리는 7일 동안 안 쓰면 저장한 기록을 지운다. 홈 화면에 추가한 앱은 그렇지 않지만 저장 공간이 따로라서 기록을 옮겨야 한다 */
 const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
@@ -641,18 +652,20 @@ function showNickname(adding=false){
  $('#nickname-value').value=player.name;
  $('#nickname-dialog').showModal();
 }
-let goodsPick='';
-function vShop(){ // 좌판에서 물건을 고르면 캐릭터 옆 종이에 설명과 값이 나온다
+const CHARM_HELD=`<g transform="translate(141 92) rotate(9) scale(.8)">${CHARM.replace(/<\/?svg[^>]*>/g,'')}</g>`; // 손에 든 부적
+let goodsPick='',putOff=''; // putOff: 방금 벗어 둔 물건
+const DRAPE=`<svg class="drape" viewBox="0 0 400 46" preserveAspectRatio="none" aria-hidden="true">${[0,1,2,3].map(i=>`<g transform="translate(${i*100})"><path class="c" d="M0 0H100V20Q92 42 50 42T0 20Z"/><path class="f" d="M10 3Q22 32 50 35M90 3Q78 32 50 35M26 3Q34 22 50 25M74 3Q66 22 50 25"/></g>`).join('')}${[0,1,2,3,4].map(i=>`<path class="t" d="M${i*100-5} 0h10l2 34-7 8-7-8z"/>`).join('')}</svg>`; // 무명 휘장과 비단 끈
+function vShop(){ // 좌판에서 물건을 고르면 캐릭터가 걸쳐 보고, 그림 아래 종이에 설명과 값이 나온다
  const {i}=rank(S.grow);
  const goods=[['charm',{n:'연속 부적',p:80,d:'하루 빠져도 연속 기록을 지켜 줘요. 빠진 날마다 한 장씩 저절로 쓰여요.'},CHARM],
   ...Object.entries(ITEMS).map(([k,x])=>[k,x,`<svg viewBox="${x.v}" aria-hidden="true">${x.a}</svg>`])];
  const [id,x]=goods.find(([k])=>k===goodsPick)||goods.find(([k,x])=>k!=='charm'&&!x.reward&&!S.own.includes(k))||goods[0];
- const worn=S.wear.includes(id);
+ const worn=S.wear.includes(id),trying=id!=='charm'&&!worn&&id!==putOff;
  const act=id==='charm'&&S.charm>=3?'<button disabled>가득 찼어요</button>':S.own.includes(id)?`<button class="sub" data-wear="${id}" aria-pressed="${worn}">${worn?'벗어 두기':'꾸미기'}</button>`
   :x.reward?'<b>30일 연속 출석 선물</b>':`<button data-buy="${id}" ${S.coin<x.p?'disabled':''}>${S.coin<x.p?`${x.p-S.coin}닢 더 필요`:x.p+'닢에 사기'}</button>`;
  const state=(k,x)=>k==='charm'?x.p+'닢':S.wear.includes(k)?'착용 중':S.own.includes(k)?'내 것':x.reward?'선물':x.p+'닢';
- return `<div class="market"><div class="stage">${scene(i)}${hero(i,S.wear,'me')}<div class="chosen" aria-live="polite"><h3>${x.n}${id==='charm'?` ${S.charm}/3장`:''}</h3><p>${x.d}</p>${act}</div></div>
- <div class="stall"><h2>한양 장터</h2><div class="shelves">${[goods.slice(0,3),goods.slice(3)].map(list=>`<div class="shelf">${list.map(([k,x,art])=>`<button data-goods="${k}" aria-pressed="${k===id}" aria-label="${x.n}, ${state(k,x)}">${art}<span class="price">${state(k,x)}</span></button>`).join('')}</div>`).join('')}</div></div></div>
+ return `<div class="market"><div class="stage">${scene(i)}${hero(i,trying?[...S.wear,id]:S.wear,'me',id==='charm'?CHARM_HELD:'')}</div><div class="chosen" aria-live="polite"><h3>${x.n}${id==='charm'?` ${S.charm}/3장`:''}</h3><p>${x.d}</p><div class="act">${act}</div></div>
+ <div class="stall">${DRAPE}<h2>한양 장터</h2><div class="shelves">${[goods.slice(0,3),goods.slice(3)].map(list=>`<div class="shelf">${list.map(([k,x,art])=>`<button data-goods="${k}" aria-pressed="${k===id}" aria-label="${x.n}, ${state(k,x)}">${art}<span class="price">${state(k,x)}</span></button>`).join('')}</div>`).join('')}</div></div></div>
  <section class="wrap shop-help"><details class="more"><summary><span>엽전 모으는 법</span></summary><p>한 번에 맞히면 2닢, 다시 풀어 맞히면 1닢, 한 판을 마치면 ${ROUND_REWARD}닢을 받아요. 매일 첫 퀴즈를 마치면 학습 보상 ${DAILY_REWARD}닢, 7일 연속 출석할 때마다 선물 ${WEEK_REWARD}닢을 더 받아요.</p>
  <p>새 신분이 될 때마다 기념 엽전도 받아요. ${RANKS.slice(1).map(r=>`${r.n} ${r.bonus}닢`).join(', ')}이에요.</p></details>
  <details class="more"><summary><span>신분 오르는 법</span></summary><p>퀴즈 보상 엽전 ${STEP}닢마다 한 단계, 하루에 최대 두 단계 올라요. 하루 쉬거나 장터에서 엽전을 써도 신분은 내려가지 않아요. 쉬면 연속 기록만 다시 세요.</p></details>
@@ -764,7 +777,7 @@ function tap(b){
   document.querySelectorAll('[data-s]').forEach(e=>{const n=cur.seq.indexOf(+e.dataset.s);e.classList.toggle('sel',n>=0);e.firstChild.textContent=n<0?'':n+1});$('#check').disabled=cur.seq.length<4}
  else if(b.dataset.m){const[k,n]=b.dataset.m;
   if(cur.sel&&cur.sel.dataset.m[0]!==k){const a=cur.sel;a.classList.remove('sel');cur.sel=null;
-   if(a.dataset.m[1]===n){for(const e of[a,b]){e.classList.add('good1');e.disabled=true}beep(700);if(++cur.hit===4)judge(cur.miss<2)}
+   if(a.dataset.m[1]===n){for(const e of[a,b]){e.classList.add('good1');e.disabled=true;e.insertAdjacentHTML('afterbegin',`<span class="k">${cur.hit+1}</span>`)}beep(700);if(++cur.hit===4)judge(cur.miss<2)}
    else{cur.miss++;beep(240);for(const e of[a,b]){e.classList.add('bad');setTimeout(()=>e.classList.remove('bad'),500)}}}
   else{cur.sel?.classList.remove('sel');cur.sel=cur.sel===b?null:b;cur.sel?.classList.add('sel')}}
 }
@@ -892,7 +905,10 @@ addEventListener('popstate',()=>{
 /* ---------- 누르기와 자판 ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.view){show(d.view);if(d.group){const h=document.querySelectorAll('.group h3')[d.group];h.scrollIntoView();h.focus({preventScroll:true})}}
+ else if(d.era!==undefined){PARENT.time='sillok';show('time');const h=document.querySelectorAll('.age h3')[d.era];h.parentNode.scrollIntoView();h.focus({preventScroll:true})} // 뒤로 가면 배움길로 돌아온다
  else if(d.rank!==undefined){document.querySelectorAll('[data-rank]').forEach(e=>e.setAttribute('aria-pressed',e===b));$('#rank-story').textContent=RANKS[d.rank].d}
+ else if(d.log)openLog(+d.log);
+ else if(b.id==='to-backup'){show('log');openLog(2);$('.logtabs').scrollIntoView()}
  else if(d.pick!==undefined)changeProgress(()=>{S.course=d.pick;save('배움길 고르기');show('path');$('.pick').focus({preventScroll:true})});
  else if(d.course)start(d.course);
  else if(d.courseBeat){
@@ -938,9 +954,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   save('장터 구입');beep(784,1047);render();
   $(k==='charm'?'[data-buy="charm"]':`[data-wear="${k}"]`)?.focus({preventScroll:true});
  });
- else if(d.goods){goodsPick=d.goods;render();$(`[data-goods="${d.goods}"]`).focus({preventScroll:true})}
+ else if(d.goods){goodsPick=d.goods;putOff='';render();$(`[data-goods="${d.goods}"]`).focus({preventScroll:true})}
  else if(d.wear)changeProgress(()=>{
-  if(!S.own.includes(d.wear))return;goodsPick=d.wear;
+  if(!S.own.includes(d.wear))return;goodsPick=d.wear;putOff=S.wear.includes(d.wear)?d.wear:'';
   const i=S.wear.indexOf(d.wear);
   if(i<0)S.wear.push(d.wear);else S.wear.splice(i,1);
   save('꾸미기');render();$(`[data-wear="${d.wear}"]`)?.focus({preventScroll:true});

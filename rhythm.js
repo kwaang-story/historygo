@@ -6,7 +6,7 @@ const TOOLONG=40; // 이보다 길거나 줄바꿈(지문·사료)이 있으면 
 const units=(...n)=>id=>n.includes(+id.split('-')[0]), kind=(...k)=>(id,q)=>k.includes(q[0]);
 const MENUS=[
  {k:'all',n:'전체 섞기',d:'모든 시대에서 골고루',icon:'mix',f:()=>true},
- {k:'people',n:'인물',d:'왕, 신하, 장군, 학자',icon:'hangul',f:kind('인물')},
+ {k:'people',n:'인물',d:'왕, 신하, 장군, 학자',icon:'person',f:kind('인물')},
  {k:'event',n:'사건과 제도',d:'싸움, 제도, 책, 발명품',icon:'book',f:kind('사건','제도·문화')},
  {k:'early',n:'조선 전기',d:'태조 ~ 명종',icon:'palace',f:units(0,1,2)},
  {k:'middle',n:'조선 중기',d:'선조 ~ 경종',icon:'ship',f:units(3,4)},
@@ -93,7 +93,7 @@ function openCourse(key){
 }
 const art=k=>`<svg class="ic" viewBox="0 0 80 80" aria-hidden="true">${ICON[k]}</svg>`;
 function open(){ // 랭킹에 오르는 메뉴 여섯. 배움길의 ‘리듬으로’에서 오면 그 배움길 복습만 보인다
- stop();const el=shell();el.style.background='';
+ stop();const el=shell();el.style.background='var(--drum)';
  el.innerHTML=`<div class="r-set"><div class="r-head"><h2>${course?'리듬으로 복습':'리듬 모드'}</h2><button class="sub" id="r-close" aria-label="닫기">${CROSS}</button></div>
  <p class="soft">문제를 보고 먼저 떠올린 다음, 보기가 나오면 박자에 맞춰 골라요.${muted()?' 지금은 소리가 꺼져 있어요.':''}</p>
  ${course?`<div class="r-course">${art(course.art)}<b>${course.name}</b>${Math.min(COUNT,coursePool(course).length)}문제<br>랭킹에는 안 올라가요</div>`:`<div class="r-menus">${MENUS.map(m=>`<button data-rmenu="${m.k}">${art(m.icon)}<span><b>${m.n}</b><small>${m.d}</small><small data-rbest="${m.k}"></small></span></button>`).join('')}</div>`}
@@ -119,7 +119,7 @@ function board(){ // 벽에 붙은 방처럼 종이 한 장에 이름을 적는�
  return `<div class="wall">${kinds}${both}<div class="sheet"><p class="soft">이 기기에서 세운 기록이에요. 가족이나 친구와 번갈아 하며 겨뤄 보세요.</p>
  <div class="tabs by">${[0,...SPEEDS].map(b=>`<button data-rtab="${b}" aria-pressed="${b===tab}">${b?b+' BPM':'모두'}</button>`).join('')}</div>
  ${list.length?`<ol class="board">${list.map((r,i)=>`<li class="g${i+1}"><b>${i+1}</b><div><strong>${esc(r.name||'나그네')}</strong><small class="soft">${MENUS.find(m=>m.k===r.menu).n} · ${r.bpm} BPM${r.day?` · <span style="white-space:nowrap">${r.day.slice(5).split('-').map(Number).join('월 ')}일</span>`:''}</small></div><em>${r.score.toLocaleString()}점</em></li>`).join('')}</ol>`
- :`<ol class="board blank"><li><b>1</b><div><strong>첫 이름을 기다려요</strong><small class="soft">배움길에서 리듬 모드를 한 판 하면 여기에 이름이 올라가요.</small></div></li><li><b>2</b></li><li><b>3</b></li></ol>`}</div></div>`;
+ :`<div class="none"><b>첫 이름을 기다려요</b><p class="soft">리듬 모드를 한 판 하면 여기에 이름이 올라가요.</p></div>`}</div></div>`;
 }
 function paint(){
  document.querySelectorAll('[data-rmenu]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rmenu===saved.menu));

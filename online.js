@@ -40,7 +40,7 @@ function view(m,s,n){menus=m;speeds=s;name=n;
 async function load(){
  if(!C.code||!$('#c-list'))return;const my=++turn;let html;
  try{await flush(name).catch(()=>{});const{list}=await call('rank',{bpm});
-  html=list.length?`<ol class="board">${list.map((r,i)=>`<li class="g${i+1} ${r.me?'me':''}"><b>${i+1}</b><div><strong>${esc(r.name||'나그네')}${r.me?' <span class="mine">나</span>':''}</strong><small class="soft">${esc(menus.find(m=>m.k===r.menu)?.n||'')}</small></div><div class="r-side"><em>${Number(r.score).toLocaleString()}점</em>${C.key?`<button class="sub" data-crid="${esc(r.rid)}" aria-label="${esc(r.name||'나그네')} 기록 지우기">지우기</button>`:''}</div></li>`).join('')}</ol>`:'<h3>아직 기록이 없어요</h3><p class="soft">리듬 모드를 한 판 하고 첫 번째 이름을 올려 보세요.</p>';
+  html=list.length?`<ol class="board">${list.map((r,i)=>`<li class="g${i+1} ${r.me?'me':''}"><b>${i+1}</b><div><strong>${esc(r.name||'나그네')}${r.me?' <span class="mine">나</span>':''}</strong><small class="soft">${esc(menus.find(m=>m.k===r.menu)?.n||'')}</small></div><div class="r-side"><em>${Number(r.score).toLocaleString()}점</em>${C.key?`<button class="sub" data-crid="${esc(r.rid)}" aria-label="${esc(r.name||'나그네')} 기록 지우기">지우기</button>`:''}</div></li>`).join('')}</ol>`:'<div class="none"><b>첫 이름을 기다려요</b><p class="soft">리듬 모드를 한 판 하면 여기에 이름이 올라가요.</p></div>';
  }catch(e){html=`<p>${why(e)}</p>`}
  if(my===turn&&$('#c-list'))$('#c-list').innerHTML=html;
 }

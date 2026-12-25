@@ -12,73 +12,91 @@ const COIN=`<svg class="coin" viewBox="0 0 40 40" aria-hidden="true"><circle cx=
 const BIGCOIN=`<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#a86f0c"/><circle cx="50" cy="48" r="45" fill="#f5b829"/><circle cx="50" cy="48" r="38" fill="none" stroke="#a86f0c" stroke-width="2"/><path d="M38 36h24v24H38z" fill="#fff" stroke="#a86f0c" stroke-width="3"/></svg>`;
 const FIRE=`<svg class="coin" viewBox="0 0 40 40" aria-hidden="true"><path d="M21 2c2 9 13 12 13 23a14 14 0 0 1-28 0c0-6 4-9 6-14 2 2 3 4 3 6 4-4 6-9 6-15z" fill="#ff7a45"/><path d="M20 20c1 5 6 6 6 11a6 6 0 0 1-12 0c0-4 4-6 6-11z" fill="#ffd45e"/></svg>`;
 const star=on=>`<svg viewBox="0 0 24 24"><path d="m12 2 3 7 7 .6-5.400 4.700 1.700 7.200L12 17.600 5.700 21.500l1.700-7.200L2 9.600 9 9z" fill="${on?'#f5b829':'none'}" stroke="${on?'#a86f0c':'#8b9ab5'}" stroke-width="1.500"/></svg>`;
+// 아이콘과 장터 물건은 캐릭터처럼 짙은 갈색 외곽선(INK)에 한 단계 어두운 면으로 명암을 준다
+const INK='stroke="#3b2417" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"';
 const ICON={
-person:`<path d="M13 72q2-24 27-24t27 24" fill="#24645f"/><path d="m27 50 13 17 13-17" fill="#fff2cf"/><circle cx="40" cy="34" r="20" fill="#fad4ac"/><path d="M18 28Q19 11 40 11t22 17" fill="#273957"/><path d="M25 23 28 5h24l3 18" fill="#1c3046"/><rect x="7" y="21" width="66" height="6" rx="3" fill="#324768"/><circle cx="32" cy="35" r="2.5" fill="#202534"/><circle cx="48" cy="35" r="2.5" fill="#202534"/><path d="M35 43q5 5 10 0" fill="none" stroke="#a24733" stroke-width="2.5" stroke-linecap="round"/>`,
-palace:`<path d="M8 42q8-3 12-14h40q4 11 12 14z" fill="#24395f"/><path d="M8 42h64v4H8z" fill="#2f8a6f"/><path d="M18 46h44v16H18z" fill="#c23a2c"/><path d="M34 48h12v14H34z" fill="#5b1a14"/><path d="M12 62h56v5H12z" fill="#d9dfe8"/>`,
-hangul:`<rect x="17" y="14" width="46" height="52" rx="3" fill="#fff"/><path d="M17 14h6v52h-6z" fill="#c23a2c"/><path d="M31 25h20v14M33 48a8 8 0 1 0 16 0a8 8 0 1 0-16 0" fill="none" stroke="#173f8a" stroke-width="5"/>`,
-book:`<path d="M14 24h52v40H14z" fill="#8d2a20"/><path d="M14 18h48v42H14z" fill="#24508f"/><path d="M22 18v42" stroke="#fff" stroke-dasharray="4 5" stroke-width="2"/><path d="M42 23h12v28H42z" fill="#fff"/><path d="M48 28v18" stroke="#14233d" stroke-width="3" stroke-dasharray="5 3"/>`,
-ship:`<path d="M12 46h56l-8 16H20z" fill="#8a5426"/><path d="M14 46q26-28 52 0z" fill="#2f7a62"/><path d="m24 37 3-7 3 4 4-9 4 6 4-6 4 9 4-4 3 7" fill="none" stroke="#e8eef8" stroke-width="2.500"/><path d="M66 46q0-14 9-15l3 6-6 9z" fill="#f5b829"/><path d="M27 52h5m8 0h5m8 0h5" stroke="#2b1405" stroke-width="5"/><path d="M4 64q9-7 18 0t18 0 18 0 18 0v8H4z" fill="#5fa8e8"/>`,
-fort:`<path d="M6 62q18-32 36-26t32 26z" fill="#4c7d64"/><path d="M8 48h8v-6h8v6h8v-6h8v6h8v-6h8v6h8v-6h8v24H8z" fill="#cfd6e2"/><path d="M8 57h64M20 48v9m16-9v9m16-9v9M28 57v9m16-9v9m16-9v9" stroke="#8692a8" stroke-width="1.500"/><path d="M33 66V56a7 7 0 0 1 14 0v10z" fill="#37435c"/>`,
-gate:`<path d="M10 66V44h60v22z" fill="#cfd6e2"/><path d="M31 66V56a9 9 0 0 1 18 0v10z" fill="#37435c"/><path d="M20 34h40v10H20z" fill="#c23a2c"/><path d="M12 35q8-3 11-9h34q3 6 11 9z" fill="#24395f"/><path d="M27 18h26v8H27z" fill="#c23a2c"/><path d="M20 19q7-2 10-8h20q3 6 10 8z" fill="#24395f"/>`,
-map:`<path d="m10 18 20-5 20 5 20-5v50l-20 5-20-5-20 5z" fill="#fff"/><path d="M30 13v50m20-45v50" stroke="#b9c4d8" stroke-width="2"/><path d="M34 20q14-2 12 8 10 6 6 16 3 12-7 15-9-2-8-11-7-9-3-15-6-7 0-13z" fill="#5fa57f"/><path d="M42 22v32m0-18 8 4m-8 4-6 4" stroke="#1f5540" stroke-width="2" fill="none"/>`,
-mix:`<path d="M22 12h40v52H22z" fill="#fff"/><path d="M18 9h48v7H18zM18 61h48v7H18z" fill="#8a5426"/><path d="M30 26h24M30 35h24M30 44h14" stroke="#24508f" stroke-width="3"/><circle cx="52" cy="51" r="7" fill="#d3372b"/>`};
+person:`<g ${INK}><path d="M11 77c1-15 11-22 29-22s28 7 29 22z" fill="#c9c6ea"/><path d="m28 56 12 13 12-13" fill="#fff"/><circle cx="19" cy="41" r="4.5" fill="#f3bd97"/><circle cx="61" cy="41" r="4.5" fill="#f3bd97"/><ellipse cx="40" cy="40" rx="20.5" ry="18.500" fill="#fbd6b4"/><ellipse cx="40" cy="25" rx="35" ry="6.500" fill="#2f3140"/><path d="M27 25 30 6q10-3 20 0l3 19q-13 4-26 0z" fill="#434658"/><path d="M28 18q12 4 24 0l1 7q-13 4-26 0z" fill="#d3372b"/></g><path d="M27 35q3-2 6-.5m14 0q3-1.500 6 .5" fill="none" stroke="#3b2417" stroke-width="2" stroke-linecap="round"/><ellipse cx="31" cy="41" rx="2.700" ry="3.700" fill="#241a18"/><ellipse cx="49" cy="41" rx="2.700" ry="3.700" fill="#241a18"/><circle cx="32" cy="39.500" r="1" fill="#fff"/><circle cx="50" cy="39.500" r="1" fill="#fff"/><ellipse cx="26" cy="47.500" rx="3.500" ry="2.400" fill="#f2a184"/><ellipse cx="54" cy="47.500" rx="3.500" ry="2.400" fill="#f2a184"/><path d="M35.500 48q4.500 4 9 0" fill="none" stroke="#a5342a" stroke-width="2.400" stroke-linecap="round"/>`,
+palace:`<g ${INK}><path d="M12 63h56v7H12z" fill="#dfe4ec"/><path d="M19 43h42v20H19z" fill="#d3493a"/><path d="M33 50h14v13H33z" fill="#7a2018"/><path d="M19 43h42v6H19z" fill="#3f9c80"/><path d="M4 43q11-4 16-17h40q5 13 16 17-36 6-72 0z" fill="#3b62ad"/><path d="M17 21h46v6H17z" fill="#27406f"/></g><path d="M29 29l-5 14M36.500 29 35 44.500M43.500 29 45 44.500M51 29l5 14" stroke="#27406f" stroke-width="1.800" stroke-linecap="round"/><path d="M26 49v14M54 49v14" stroke="#9c2b20" stroke-width="2"/>`,
+hangul:`<g ${INK}><path d="M6 23h68v47q-17-5-34 1-17-6-34-1z" fill="#2c5ba6"/><path d="M10 17q15-5 30 1 15-6 30-1v47q-15-5-30 1-15-6-30-1z" fill="#fffdf6"/><path d="M40 18v47"/></g><path d="M42 20q4-1.500 8-2v44.500q-4 .3-8 1.500z" fill="#e6dfd0"/><path d="M18 26h11v11M18 45h11v11H18zM51 26v11h11" fill="none" stroke="#173f8a" stroke-width="3.800" stroke-linejoin="round" stroke-linecap="round"/><circle cx="57" cy="50.500" r="5.700" fill="none" stroke="#173f8a" stroke-width="3.800"/>`,
+book:`<g ${INK}><path d="M18 25h49v44H18z" fill="#c23a2c"/><path d="M12 15h51v46H12z" fill="#3b6fc0"/><path d="M54 15h9v46h-9z" fill="#2c5496"/><path d="M18 21h14v29H18z" fill="#fff"/></g><path d="M54 24h9M54 34h9M54 43h9M54 52h9" stroke="#fff" stroke-width="2"/><path d="M25 26.500v4m0 5v4m0 5v.5" stroke="#14233d" stroke-width="3.500" stroke-linecap="round"/>`,
+ship:`<g ${INK}><path d="M29 60 24 72M41 60v12M53 60l5 12" fill="none"/><path d="M9 45h58l-8 18H18z" fill="#a9682f"/><path d="M19 34l-4-7 7 4M29 28l-2-8 6 7M40 26v-8.500l4 8M50 28l4-7.500.5 9M58 33l7-6-3 9" fill="#e8eef8"/><path d="M12 45q6-20 27-20t26 20z" fill="#4a9a7c"/><path d="M62 47c-1-12 0-19 7-22l8 6-5 3 5 3c-4 4-6 5-6 10z" fill="#f5b829"/></g><path d="M24 44l4-9 9-2 9 2 5 9M28 35l-4-3M37 33v-7M46 35l5-4" fill="none" stroke="#2d6f58" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 55h48" stroke="#7a461c" stroke-width="2"/><circle cx="27" cy="50" r="2.600" fill="#3b2417"/><circle cx="39" cy="50" r="2.600" fill="#3b2417"/><circle cx="51" cy="50" r="2.600" fill="#3b2417"/><circle cx="70.500" cy="31" r="1.500" fill="#3b2417"/><path d="M2 69q9-7 19 0t19 0 19 0 19 0v9H2z" fill="#6db3ea" ${INK}/>`,
+fort:`<g ${INK}><path d="M12 54q12-24 28-22t28 22z" fill="#63a079"/><path d="M7 48h9v-6h9v6h10v-6h10v6h10v-6h9v6h9v22H7z" fill="#dfe4ec"/><path d="M32 70V58a8 8 0 0 1 16 0v12z" fill="#4b5670"/></g><path d="M7 58h24M49 58h24M18 49v9M62 49v9M25 58v11M55 58v11M13 58v11M67 58v11" stroke="#a4aec0" stroke-width="2"/>`,
+gate:`<g ${INK}><path d="M8 46h64v24H8z" fill="#dfe4ec"/><path d="M30 70V60a10 10 0 0 1 20 0v10z" fill="#4b5670"/><path d="M19 36h42v10H19z" fill="#d3493a"/><path d="M8 36q10-3 14-11h36q4 8 14 11-32 5-64 0z" fill="#3b62ad"/><path d="M26 18h28v8H26z" fill="#d3493a"/><path d="M16 18q9-3 13-10h22q4 7 13 10-24 4-48 0z" fill="#3b62ad"/></g><path d="M29 41h22" stroke="#3f9c80" stroke-width="3"/><path d="M9 57h18M53 57h18M18 47v9M62 47v9" stroke="#a4aec0" stroke-width="2"/>`,
+map:`<g ${INK}><path d="m9 16 21-6 20 6 21-6v54l-21 6-20-6-21 6z" fill="#fffdf6"/><path d="M30 10v54M50 16v54" fill="none" stroke="#c9c2b2"/><path d="M27.600 27 32 24l6-5.300 5.300 1 3.300-3.600 6.500-1.100-3.700 7.300-8.600 6.300-.9 3.100 4.100 3.600 4.100 7.300.5 6.200-2.100 4.200-5.700 2.100-5 1.500.5-6.200-.9-5.700 1.700-4.700-6.200-1-1.200-2.100 1.600-6.300z" fill="#63a079"/><ellipse cx="36.500" cy="62.500" rx="2.800" ry="1.300" fill="#63a079" stroke-width="1.600"/></g><circle cx="55" cy="40.500" r="1.500" fill="#3b2417"/><circle cx="59.500" cy="42" r="1.100" fill="#3b2417"/>`,
+mix:`<g ${INK}><path d="M10 53h54v17H10z" fill="#fffdf6"/><path d="M16 36h54v17H16z" fill="#fffdf6"/><path d="M9 19h54v17H9z" fill="#fffdf6"/><path d="M10 53h54v4.500H10zM10 65.500h54V70H10z" fill="#3b6fc0"/><path d="M16 36h54v4.500H16zM16 48.500h54V53H16z" fill="#f5b829"/><path d="M9 19h54v4.500H9zM9 31.500h54V36H9z" fill="#d3493a"/></g><path d="M15 61.500h41M22 44.500h41M15 27.500h41" stroke="#c9c2b2" stroke-width="2"/>`};
 const icon=k=>`<svg class="ic" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="40" fill="#a9ccf7"/><g transform="translate(6 6) scale(.85)">${ICON[k]}</g></svg>`;
 
 const ITEMS={
-moon:{n:"달빛 노리개",reward:true,d:"30일 연속 공부하면 받는 특별한 노리개예요.",v:"105 147 45 70",a:`
- <g transform="translate(125 154)" stroke="#714522" stroke-width="1.6" stroke-linejoin="round">
- <path d="M0 0v21" stroke="#d19a32" stroke-width="4"/>
- <path d="M0 29Q-7 40-7 52Q0 56 7 52Q7 40 0 29" fill="#26b3a0"/>
- <path d="M0 36v17M-2 37l-2 15M2 37l2 15" stroke="#14665c"/>
- <circle cy="23" r="11" fill="#ffd56b"/><circle cy="23" r="8" fill="#234c83"/>
- <path d="M2 17A6 6 0 1 0 6 26Q-2 27 2 17" fill="#fff6bf" stroke="none"/>
+moon:{n:"달빛 노리개",reward:true,d:"30일 연속 공부하면 받는 특별한 노리개예요.",v:"103 147 44 72",a:`
+ <g transform="translate(125 154)" ${INK}>
+ <path d="M0 0v12" stroke="#c98a1e" stroke-width="4"/>
+ <path d="M0 32Q-9 42-8 58Q0 62 8 58Q9 42 0 32Z" fill="#2fb09c"/>
+ <path d="M-3 43-4 58M3 43l1 15M0 41v18" fill="none" stroke="#17705f" stroke-width="1.500"/>
+ <path d="M-5 32h10v5H-5z" fill="#d3493a"/>
+ <circle cy="21" r="12" fill="#ffd56b"/><circle cy="21" r="8" fill="#2c5496" stroke-width="1.500"/>
+ <path d="M2 15A6 6 0 1 0 6 24Q-2 25 2 15" fill="#fff6bf" stroke="none"/>
  </g>`},
 fan:{n:"부채",p:60,d:"바람도 부치고 멋도 부려요. 접었다 펴는 부채를 '접선'이라고 해요.",a:`
- <g transform="translate(163 158)" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M0 0-22-37Q0-53 23-37Z" fill="#fff4db" stroke="#775234" stroke-width="2"/>
-  <path d="M0-1-14-41M0-1-7-43M0-1 0-45M0-1 8-43M0-1 15-41" fill="none" stroke="#b38b54" stroke-width="1.3"/>
-  <path d="M-5-9 0 2 6-10" fill="none" stroke="#775234" stroke-width="2"/>
- </g>`,v:"135 102 58 64"},
+ <g transform="translate(163 158)">
+  <path d="M0 0-15-24M0 0-8-27M0 0V-28M0 0 8-27M0 0 15-24" fill="none" stroke="#3b2417" stroke-width="4.200" stroke-linecap="round"/><path d="M0 0-15-24M0 0-8-27M0 0V-28M0 0 8-27M0 0 15-24" fill="none" stroke="#d9a35c" stroke-width="2" stroke-linecap="round"/>
+  <path d="M-12.500-20-25-39Q0-57 25-39L12.500-20Q0-29-12.500-20Z" fill="#fff8e8" ${INK}/>
+  <path d="M-8-23.500-15.500-44.500 -20-42 -10.300-22ZM-3-25.300-5.500-47.500 -10.500-46.500 -5.500-24.600ZM3-25.300 5.500-47.500 0-48V-25.500ZM8-23.500 15.500-44.500 10.500-46.500 5.500-24.600Z" fill="#eadcc0"/>
+  <path d="M-18-34q6-8 11-4t10-2 14 6" fill="none" stroke="#3b6fc0" stroke-width="2.400" stroke-linecap="round"/><circle cx="9" cy="-44.500" r="2.200" fill="#d3493a"/>
+  <circle r="3" fill="#8a5426" ${INK}/>
+ </g>`,v:"133 104 60 62"},
 magpie:{n:"까치",p:120,d:"좋은 소식을 물어다 준다는 새예요. 날개를 활짝 펴고 날아요.",a:`
- <g transform="translate(31 119)">
-  <path d="M-3 8-22 27-19 31 7 14Z" fill="#233958"/>
-  <path d="M2 10Q-22 6-30-29Q-6-21 6-5ZM10 7Q8-17 25-37Q31-12 20 6Z" fill="#223345" stroke="#152234" stroke-width="1.5" stroke-linejoin="round"/>
-  <path d="M1 5Q-16 0-23-18Q-9-15 3-4ZM13 1Q12-13 23-26Q24-12 18 1Z" fill="#edf1f2"/>
-  <ellipse cx="6" cy="8" rx="14" ry="10" fill="#fff"/>
-  <path d="M-6 7Q-1-6 18-4Q16 9 3 11Z" fill="#192938"/>
-  <circle cx="18" cy="-5" r="8" fill="#192938"/><path d="m25-7 9 3-9 3Z" fill="#d4902f"/><circle cx="20" cy="-7" r="1.5" fill="#fff"/>
- </g>`,v:"-3 77 73 78"},
+ <g transform="translate(31 119)" ${INK}>
+  <path d="M-3 8-25 27-20 33 8 14Z" fill="#2f4f86"/>
+  <path d="M2 10Q-24 6-31-30Q-6-22 6-5ZM10 7Q8-18 26-39Q33-12 20 6Z" fill="#3a5a92"/>
+  <path d="M0 4Q-17-1-24-19Q-10-15 2-4ZM13 0Q12-14 24-28Q25-12 18 1Z" fill="#fff" stroke="none"/>
+  <ellipse cx="6" cy="9" rx="15" ry="10.500" fill="#fff"/>
+  <path d="M-7 7Q-2-7 18-4Q18 8 5 9Z" fill="#33363f" stroke="none"/>
+  <path d="m25-8 10 3.500-10 3z" fill="#5b5f6b"/>
+  <circle cx="18" cy="-5" r="9.500" fill="#33363f"/><circle cx="20.500" cy="-6.500" r="2.800" fill="#fff" stroke="none"/><circle cx="21" cy="-6.300" r="1.600" fill="#1a1512" stroke="none"/>
+ </g>`,v:"-6 75 78 82"},
 kite:{n:"방패연",p:200,d:"가운데 구멍이 뚫린 우리 연이에요. 줄을 잡고 하늘에 띄워요.",a:`
  <g>
-  <path d="M176 47C197 82 177 117 150 147" fill="none" stroke="#fff5df" stroke-width="3" stroke-linecap="round"/>
-  <path d="M176 47C197 82 177 117 150 147" fill="none" stroke="#805f35" stroke-width="1.4" stroke-linecap="round"/>
-  <g transform="translate(169 40) rotate(29)" stroke-linejoin="round">
-   <path d="M-9 24C-5 35-20 38-21 49M0 25C7 38-13 41-14 54M9 24C14 39-6 45-7 52" fill="none" stroke="#cda23f" stroke-width="2" stroke-linecap="round"/>
-   <path d="M-20-26H20V26H-20Z M-6 0A6 6 0 1 0 6 0A6 6 0 1 0-6 0Z" fill="#fff2d1" fill-rule="evenodd"/>
-   <path d="M-20 0h14a6 6 0 0 0 1.8 4.2L-20 19Z" fill="#ca6042"/>
-   <path d="M-20 19-4.2 4.2A6 6 0 0 0 0 6v20h-20Z" fill="#365b96"/>
-   <path d="M0 6a6 6 0 0 0 4.2-1.8L20 19v7H0Z" fill="#547e58"/>
-   <path d="M4.2 4.2A6 6 0 0 0 6 0h14v19Z" fill="#dfb744"/>
-   <path d="M-20-26H20V26H-20Z M-6 0A6 6 0 1 0 6 0A6 6 0 1 0-6 0Z" fill="none" stroke="#745637" stroke-width="1.5"/>
-   <path d="M0-26V-6M-20-26-4-4M20-26 4-4" fill="none" stroke="#a18a65" stroke-width="1"/>
+  <path d="M176 47C197 82 177 117 150 147" fill="none" stroke="#fff5df" stroke-width="3.500" stroke-linecap="round"/>
+  <path d="M176 47C197 82 177 117 150 147" fill="none" stroke="#3b2417" stroke-width="1.500" stroke-linecap="round"/>
+  <g transform="translate(169 40) rotate(20)" stroke-linejoin="round">
+   <path d="M-20-26H20V26H-20Z M-7 0A7 7 0 1 0 7 0A7 7 0 1 0-7 0Z" fill="#fff8e8" fill-rule="evenodd"/>
+   <path d="M-20 0h13a7 7 0 0 0 2 5L-20 20Z" fill="#d3493a"/>
+   <path d="M-20 20-5 5A7 7 0 0 0 0 7v19h-20Z" fill="#3b6fc0"/>
+   <path d="M0 7a7 7 0 0 0 5-2L20 20v6H0Z" fill="#4a9a7c"/>
+   <path d="M5 5A7 7 0 0 0 7 0h13v20Z" fill="#f5b829"/>
+   <path d="M-8-26a8 8 0 0 0 16 0Z" fill="#33363f"/>
+   <path d="M-20-26H20V26H-20Z M-7 0A7 7 0 1 0 7 0A7 7 0 1 0-7 0Z" fill="none" ${INK}/>
   </g>
- </g>`,v:"119 3 82 149"},
-tiger:{n:"아기 호랑이",p:400,d:"실록에는 한양에 호랑이가 나타났다는 기록이 여러 번 나와요. 이 녀석은 순해요!",a:`<g transform="translate(34 200)"><path d="M-20 30q-14-8-9-24" fill="none" stroke="#e98a24" stroke-width="7" stroke-linecap="round"/><ellipse cx="0" cy="20" rx="22" ry="17" fill="#f39a32"/><ellipse cx="2" cy="25" rx="11" ry="11" fill="#fff"/><circle cx="-13" cy="-19" r="7" fill="#e98a24"/><circle cx="17" cy="-19" r="7" fill="#e98a24"/><circle cx="2" cy="-6" r="21" fill="#f39a32"/><ellipse cx="2" cy="3" rx="12" ry="8" fill="#fff"/><path d="M-4-24h12M-2-19H6M-19-7h7m-6 6h7M23-7h-7m6 6h-7M-20 17h8m-7 7h7" stroke="#3b2210" stroke-width="3" stroke-linecap="round"/><circle cx="-6" cy="-8" r="2.600"/><circle cx="10" cy="-8" r="2.600"/><path d="M-1-2h6l-3 4z" fill="#d3372b"/><path d="M-10 36h9m6 0h9" stroke="#fff" stroke-width="6" stroke-linecap="round"/></g>`,v:"-4 160 74 82"}
+ </g>`,v:"137 7 64 74"},
+tiger:{n:"아기 호랑이",p:400,d:"실록에는 한양에 호랑이가 나타났다는 기록이 여러 번 나와요. 이 녀석은 순해요!",a:`
+ <g transform="translate(34 200)">
+  <path d="M-16 32C-31 30-33 14-25 6" fill="none" stroke="#3b2417" stroke-width="11" stroke-linecap="round"/><path d="M-16 32C-31 30-33 14-25 6" fill="none" stroke="#f3a23c" stroke-width="7" stroke-linecap="round"/><path d="M-31 19l6 2M-28 28l5-3" stroke="#3b2417" stroke-width="2.600" stroke-linecap="round"/>
+  <g ${INK}><path d="M-17 38C-23 20-13 6 2 6S27 20 21 38Z" fill="#f3a23c"/><ellipse cx="2" cy="27" rx="10" ry="12" fill="#fff8e8"/>
+  <path d="M-13 39a7 6 0 0 1 14 0ZM3 39a7 6 0 0 1 14 0Z" fill="#fff8e8"/>
+  <circle cx="-15" cy="-25" r="7" fill="#f3a23c"/><circle cx="19" cy="-25" r="7" fill="#f3a23c"/>
+  <path d="M2-32C18-32 27-22 27-11S16 9 2 9-23 0-23-11-14-32 2-32Z" fill="#f7ae4c"/></g>
+  <circle cx="-15" cy="-25" r="3" fill="#f2a184"/><circle cx="19" cy="-25" r="3" fill="#f2a184"/>
+  <path d="M2-3C6-7 15-5 14 1S6 7 2 7-9 7-10 1-2-7 2-3Z" fill="#fff8e8"/>
+  <path d="M-4-27h12M-2-22h8M2-27v9M-22-13l7 2M-21-5l6 0M26-13l-7 2M25-5l-6 0M-19 17l7 2M23 17l-7 2M-19 25l6 1M23 25l-6 1" stroke="#3b2417" stroke-width="2.600" stroke-linecap="round"/>
+  <ellipse cx="-8" cy="-10" rx="2.900" ry="4" fill="#241a18"/><ellipse cx="12" cy="-10" rx="2.900" ry="4" fill="#241a18"/><circle cx="-7" cy="-11.500" r="1.100" fill="#fff"/><circle cx="13" cy="-11.500" r="1.100" fill="#fff"/>
+  <ellipse cx="-14" cy="-2" rx="3.500" ry="2.300" fill="#ee7d5a"/><ellipse cx="18" cy="-2" rx="3.500" ry="2.300" fill="#ee7d5a"/>
+  <path d="M-1.500-4.500h7L2-.5Z" fill="#a5342a" stroke="#3b2417" stroke-width="1.400" stroke-linejoin="round"/><path d="M-3 2.500Q0 5 2 1.500 4 5 7 2.500" fill="none" stroke="#3b2417" stroke-width="1.800" stroke-linecap="round"/>
+ </g>`,v:"0 164 66 78"}
 };
-const CHARM=`<svg viewBox="0 0 60 80" aria-hidden="true"><path d="M12 4h36v72H12z" fill="#f5c93f"/><path d="M17 9h26v62H17z" fill="none" stroke="#d3372b" stroke-width="2"/><path d="M22 18h16M30 18v16M22 34h16l-16 12h16L22 60h16" fill="none" stroke="#d3372b" stroke-width="3.500"/></svg>`;
+const CHARM=`<svg viewBox="0 0 60 80" aria-hidden="true"><path d="M11 4h38v72H11z" fill="#ffd45e" ${INK}/><path d="M16 9h28v62H16z" fill="none" stroke="#d3372b" stroke-width="2"/><circle cx="30" cy="19" r="5" fill="none" stroke="#d3372b" stroke-width="3"/><path d="M21 30h18M21 36h18M21 42h18M30 48l9 9-9 9-9-9z" fill="none" stroke="#d3372b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="30" cy="57" r="2.200" fill="#d3372b"/></svg>`;
 
 // 신분 순서대로 캐릭터와 배경 그림을 맞춘다.
 const RANK_ART=['cheonmin','pyeongmin','jungin','yangban','king'];
 const scene=i=>`<img class="scene scene-${RANK_ART[i]}" src="assets/scenes/${RANK_ART[i]}.jpg" alt="">`;
-function hero(i,items=[],cls=''){
+function hero(i,items=[],cls='',extra=''){ // extra: 장터에서 부적을 들어 보일 때처럼 한 번만 얹는 그림
  const overlay=content=>content?`<svg viewBox="0 0 200 244" aria-hidden="true">${content}</svg>`:'';
  const equipped=Object.keys(ITEMS).filter(k=>items.includes(k));
- const fit={fan:'translate(-12 -12) rotate(18 163 158)',magpie:'translate(12 25)'};
+ const fit={fan:'translate(-12 -12) rotate(18 163 158)',magpie:'translate(1 10)'};
  const item=k=>`<g data-equipped="${k}"${fit[k]?` transform="${fit[k]}"`:''}>${ITEMS[k].a}</g>`;
  const foreground=equipped.filter(k=>k!=='kite').map(item).join('');
  const outfit=equipped.length?`, ${equipped.map(k=>ITEMS[k].n).join(', ')} 꾸미기`:'';
  return `<div class="character ${cls}" role="img" aria-label="${RANKS[i].n} 캐릭터${outfit}">
  ${overlay(equipped.includes('kite')?item('kite'):'')}
  <img src="assets/characters/${RANK_ART[i]}.png" alt="" width="400" height="488" draggable="false">
- ${overlay(foreground)}</div>`;
+ ${overlay(foreground+extra)}</div>`;
 }
