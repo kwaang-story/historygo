@@ -304,7 +304,7 @@ function roadBand(n,l){ // 실록 배움길: 별을 받은 시대는 금색, 지
  ${at.map(([x,y],i)=>i===n?`<span class="walker" style="left:${x}%;bottom:${130-y}px" aria-hidden="true">${hero(l)}</span>`:`<i class="${S.stars[i]?'on':''}" style="left:${x}%;bottom:${136-y}px"></i>`).join('')}
  <span class="tx"><b>실록 배움길</b><small>다음은 ${unitName(n)}</small></span><em>${star(true)}<span aria-label="별 ${(MIX+1)*3}개 중 ${starTotal()}개">${starTotal()}/${(MIX+1)*3}</span></em></button>`;
 }
-function courseBand(c,i){ // 풀 문제가 있는 배움길. 누르면 일반 퀴즈, 아래 글씨는 리듬 복습
+function courseBand(c,i){ // 풀 문제가 있는 배움길. 누르면 일반 퀴즈, 오른쪽 위 글씨는 리듬 복습
  const quiz=courseNormal(c).length,beat=RHYTHM.coursePool(c).length,who=c.key==='figures';
  const art=who?`<span class="shades" aria-hidden="true">${[2,0,3,1].map(k=>hero(k)).join('')}<em>?</em></span>`:`<svg class="big" viewBox="0 0 80 80" aria-hidden="true">${ICON[c.art]}</svg>`;
  const body=`${art}<span class="tx"><b>${c.name}</b><small>${who?'이 사람은 누구일까요?':c.desc}</small></span>`;
@@ -316,9 +316,14 @@ function paintBand(){
  const p=PUZZLES.find(({id})=>S.puzzles[id].pieces.length<PIECES),n=p&&PIECES-S.puzzles[p.id].pieces.length;
  return `<button class="band paint-band" data-view="puzzle"><span class="canvas">${puzzleBoard(p||PUZZLES[0])}</span><span class="tx"><b>명화 퍼즐</b><small>${p?`${p.name}, ${n}조각 남음`:`${PUZZLES.length}점을 모두 모았어요`}</small></span></button>`;
 }
-function soonCourses(){
- const list=COURSES.filter(c=>!isOpen(c));
- return list.length?`<section class="soon wrap"><h2>준비 중인 배움길</h2>${[...new Set(list.map(c=>c.group))].map(group=>`<h3>${group}</h3><div>${list.filter(c=>c.group===group).map(c=>`<p class="off"><b>${c.name}</b> <span>${c.desc}</span></p>`).join('')}</div>`).join('')}</section>`:'';
+const LOCK='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.5" y="8" width="13" height="10" rx="2.5"/><path d="M6 8V6a4 4 0 0 1 8 0v2"/></svg>';
+function soonTile(c,i,one){ // 아직 문제가 없는 배움길. 누를 수 없고 이름과 그림만 보여 준다
+ return `<div class="soon tone${i%4} ${one?'one':''}"><svg class="big" viewBox="0 0 80 80" aria-hidden="true">${ICON[c.art]}</svg><b>${c.name}</b><small>${c.desc}</small><em>${LOCK}출시 예정</em></div>`;
+}
+function courseGroups(){ // 배움길을 묶음(입문·시대순, 주제별, 한능검 대비)으로 나눈다. 과정은 자기 묶음 안에만 둔다
+ return `<section class="groups"><h2>다른 배움길</h2>${[...new Set(COURSES.map(c=>c.group))].map(group=>{
+  const list=COURSES.filter(c=>c.group===group),wait=list.filter(c=>!isOpen(c));
+  return `<div class="group"><h3>${group}</h3>${list.map(c=>{const tone=COURSES.indexOf(c)+2;return isOpen(c)?courseBand(c,tone):soonTile(c,tone,wait.length%2&&c===wait[wait.length-1])}).join('')}</div>`}).join('')}</section>`;
 }
 const starTotal=()=>Object.values(S.stars).reduce((sum,n)=>sum+n,0);
 function vPath(){
@@ -330,9 +335,10 @@ function vPath(){
  return `<div class="home"><div class="stage">${scene(lv.i)}${hero(lv.i,S.wear,'me')}</div>
  <div class="status wrap"><div class="row"><h2>${lv.name}</h2><small>${PROFILES.list().length>1&&player.name?esc(player.name)+' · ':''}${goal}</small></div><div class="bar"><i style="width:${fin||full?100:g%STEP/STEP*100}%"></i></div>
  ${tell?`<p class="${lost?'warn':''}">${tell}</p>`:''}<button class="go" data-unit="${n}">${done?'5분 더 풀기':'오늘의 5분 시작'}</button>${fin?'<button class="sub" id="anew">새 도전 시작하기</button>':''}</div></div>
- <div class="bands">${roadBand(n,lv.i)}${COURSES.filter(isOpen).map(courseBand).join('')}${drumBand()}${paintBand()}</div>
+ <div class="bands">${roadBand(n,lv.i)}${drumBand()}${paintBand()}</div>
+ ${courseGroups()}
  ${canInstall()?'<ul class="list wrap"><li><button id="to-install"><img src="assets/icon-180.png" alt="" width="42" height="42"><span><b>홈 화면에 추가하기</b><small>아이폰에서 오래 쉬면 기록이 지워질 수 있어요</small></span></button></li></ul>':''}
- ${practiceIds.length?`<div class="wrap" style="margin-top:24px">${customPractice()}</div>`:''}${soonCourses()}
+ ${practiceIds.length?`<div class="wrap" style="margin-top:24px">${customPractice()}</div>`:''}
  <p class="foot wrap">신분 오르기는 놀이예요. 실제 조선에서는 태어난 집안에 따라 신분이 정해져 바꾸기가 아주 어려웠어요.</p>`;
 }
 /* 실록 배움길: 시대 여덟 곳을 잇는 꼬불꼬불한 길. 높이는 index.html의 .path와 맞춘다 */

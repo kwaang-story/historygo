@@ -88,17 +88,18 @@ section{padding-block:30px}
 .walker{position:absolute;height:74px;transform:translateX(-50%)}.walker .character{height:100%}
 .tone0{--sky:#f6c75a}.tone1{--sky:#c0e8e2}.tone2{--sky:#fbd8e2}.tone3{--sky:#cbe6fb}
 .course-band>button:first-child{position:absolute;inset:0;width:100%;padding:0;border-radius:0;text-align:left;font-family:inherit}
-.course-band .beat{position:absolute;left:2px;bottom:2px;font-size:16px;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+.course-band .beat{position:absolute;right:4px;top:4px;font-size:16px;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
 .band .big{position:absolute;right:-6px;bottom:-22px;width:150px}
 .shades{position:absolute;right:-10px;bottom:-54px;display:flex}.shades .character{height:138px;margin-left:-42px;filter:brightness(0) opacity(.86)}.shades .character:nth-child(even){transform:translateY(12px)}.shades .character:nth-child(3){transform:translateY(-10px)}.shades em{position:absolute;left:52.5%;top:22px;font:400 40px/1 Jua,sans-serif;color:#fff}
 .drum-band,.paint-band{height:186px}.drum-band{--sky:#1f5f58;color:#fff}.drum-band>svg{position:absolute;width:188px;left:22px;top:72px}
 .paint-band{--sky:#efe3cd}.canvas{position:absolute;inset:66px 0 0 16px;overflow:hidden}.canvas .puzzle-board,.canvas img{width:max(215px,100%);background:#fff8}
-.soon{padding-block:26px 0}.soon h2{font-size:21px}.soon h3{margin-top:10px;font:700 14px/1.5 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--blue)}.soon p{line-height:1.8;font-size:15px}.soon span{color:var(--soft)}.soon p b{margin-right:4px}
+.groups{padding-top:28px}.groups h2,.group h3{padding-inline:16px}.group{display:grid;grid-template-columns:1fr 1fr;gap:6px}.group h3{grid-column:1/-1;margin:14px 0 2px;font-size:20px;color:var(--blue)}
+.soon{position:relative;overflow:hidden;min-height:124px;padding:12px 16px 34px;background:linear-gradient(var(--shade),var(--shade)),var(--sky)}.soon.one{grid-column:1/-1;min-height:96px}.soon b{display:block;font:400 19px/1.2 Jua,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}.soon small{display:block;margin-top:4px;font-size:14px;line-height:1.4}.soon em{position:absolute;left:16px;bottom:9px;display:flex;align-items:center;gap:4px;font-style:normal;font-size:13px}.soon em svg{width:14px}.soon .big{position:absolute;right:-8px;bottom:-14px;width:72px;opacity:.6;filter:var(--dim)}
 .foot{padding-block:24px;font-size:14px;color:var(--soft)}
 @media(min-width:760px){.home{max-width:1040px;margin:22px auto 0;padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px));display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:30px;align-items:center}
 .home .stage{height:clamp(170px,44vh,360px);border-radius:16px}.home .status{padding:0;margin:0;width:100%}
-.bands{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:1040px;margin:26px auto 0;padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px))}.band{height:186px;border-radius:14px}.course-band{grid-column:auto}.course-band .beat{inset:4px 4px auto auto}.road-band{height:150px}
-.soon{display:grid;grid-template-columns:130px 1fr;gap:4px 20px}.soon h2{grid-column:1/-1}.soon h3{margin-top:4px}}
+.bands,.groups{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:1040px;margin:26px auto 0;padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px))}.band{height:186px;border-radius:14px}.road-band{height:150px}
+.groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-top:6px}.groups h2{grid-column:1/-1;padding:0}.group{display:flex;flex-direction:column;gap:10px}.group h3{padding:0;margin:0}.group .band,.group .soon{height:140px;border-radius:14px}}
 /* 신분 계단 */
 .stairs{display:grid;grid-template-columns:repeat(5,1fr);align-items:end;max-width:1040px;margin:auto;padding-top:14px;overflow:hidden;color:#fff;background:linear-gradient(var(--shade),var(--shade)),#cbe6fb}
 .stairs>div{display:grid;justify-items:center}.stairs .character{height:96px;margin-inline:-20px;filter:grayscale(1) opacity(.45)}.stairs .on .character{filter:none}
