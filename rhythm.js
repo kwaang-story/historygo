@@ -103,19 +103,13 @@ function openCourse(key){
  course=next;open();
 }
 const art=k=>`<svg class="ic" viewBox="0 0 80 80" aria-hidden="true">${ICON[k]}</svg>`;
-const label=()=>course?course.name+' 연습하기':'시작하기';
-function practice(){ // 배움길 연습: 문제가 있는 배움길만 보인다. 같은 문제가 자주 나와 점수는 랭킹에 넣지 않는다
- const list=COURSES.filter(c=>coursePool(c).length);
- return list.length?`<section class="r-practice" aria-labelledby="r-practice-t"><p id="r-practice-t"><b>배움길 연습</b> 랭킹에는 안 올라가요</p><div>${list.map(c=>`<button data-rcourse="${c.key}">${art(c.art)}<b>${c.name}</b><small>${Math.min(COUNT,coursePool(c).length)}문제</small></button>`).join('')}</div></section>`:'';
-}
-function open(){ // 랭킹에 오르는 메뉴 여섯과 배움길 연습을 한 화면에서 고른다
+function open(){ // 랭킹에 오르는 메뉴 여섯. 배움길의 ‘리듬으로’에서 오면 그 배움길 복습만 보인다
  stop();const el=shell();el.style.background='';
- el.innerHTML=`<div class="r-set"><div class="r-head"><h2>리듬 모드</h2><button class="sub" id="r-close" aria-label="닫기">✕</button></div>
+ el.innerHTML=`<div class="r-set"><div class="r-head"><h2>${course?'리듬으로 복습':'리듬 모드'}</h2><button class="sub" id="r-close" aria-label="닫기">✕</button></div>
  <p class="soft">문제를 보고 먼저 떠올린 다음, 보기가 나오면 박자에 맞춰 골라요.${muted()?' 지금은 소리가 꺼져 있어요.':''}</p>
- <div class="r-menus">${MENUS.map(m=>`<button data-rmenu="${m.k}">${art(m.icon)}<span><b>${m.n}</b><small>${m.d}</small><small data-rbest="${m.k}"></small></span></button>`).join('')}</div>
- ${practice()}
+ ${course?`<div class="r-course">${art(course.art)}<b>${course.name}</b>${Math.min(COUNT,coursePool(course).length)}문제<br>랭킹에는 안 올라가요</div>`:`<div class="r-menus">${MENUS.map(m=>`<button data-rmenu="${m.k}">${art(m.icon)}<span><b>${m.n}</b><small>${m.d}</small><small data-rbest="${m.k}"></small></span></button>`).join('')}</div>`}
  <div class="r-speed" role="group" aria-label="빠르기">${SPEEDS.map((b,i)=>`<button data-rbpm="${b}">${['보통','빠르게','아주 빠르게'][i]}<small>${b} BPM</small></button>`).join('')}</div>
- <button class="go r-go" data-rstart="new"></button></div>`;
+ <button class="go r-go" data-rstart="new">시작하기</button></div>`;
  paint();el.scrollTop=0;$('.r-go').focus({preventScroll:true});
 }
 function shell(){const el=$('#rhythm');el.hidden=false;el.className='';document.body.style.overflow='hidden';$('#main').inert=$('header').inert=true;return el}
@@ -139,9 +133,7 @@ function board(){ // 벽에 붙은 방처럼 종이 한 장에 이름을 적는�
  :`<ol class="board blank"><li><b>1</b><div><strong>첫 이름을 기다려요</strong><small class="soft">배움길에서 리듬 모드를 한 판 하면 여기에 이름이 올라가요.</small></div></li><li><b>2</b></li><li><b>3</b></li></ol>`}</div></div>`;
 }
 function paint(){
- document.querySelectorAll('[data-rmenu]').forEach(b=>b.setAttribute('aria-pressed',!course&&b.dataset.rmenu===saved.menu));
- document.querySelectorAll('[data-rcourse]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rcourse===course?.key));
- const go=$('.r-set .r-go');if(go)go.textContent=label();
+ document.querySelectorAll('[data-rmenu]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rmenu===saved.menu));
  document.querySelectorAll('[data-rbpm]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.rbpm===saved.bpm));
  document.querySelectorAll('[data-rbest]').forEach(b=>{const v=best(b.dataset.rbest,saved.bpm);b.textContent=v?`최고 ${v.toLocaleString()}점`:'아직 기록 없음'});
 }
@@ -266,7 +258,7 @@ function finish(){
  <div class="r-miss" tabindex="0" role="region" aria-label="틀린 문제">${r.miss.length?`<h3>틀린 문제 ${r.miss.length}개</h3><ul>${r.miss.map(i=>`<li>${quiz(i)[2].replace(/</g,'&lt;')}<b>${esc(quiz(i)[3])}</b></li>`).join('')}</ul>`:'<h3>틀린 문제가 없어요. 참 잘했소!</h3>'}</div>
  <div class="r-btns"><button class="go" data-rstart="new">한 판 더</button>${r.miss.length?'<button class="sub" data-rstart="miss">틀린 문제만 다시</button>':''}<button class="sub" id="r-home">메뉴로</button></div></div>`;
  if(course){
-  el.querySelector('.r-sub').textContent=course.name+' 연습 · '+r.bpm+' BPM';
+  el.querySelector('.r-sub').textContent=course.name+' 복습 · '+r.bpm+' BPM';
   el.querySelector('dl').children[1].innerHTML='<dt>정답률</dt><dd>'+Math.round(100*r.right/r.list.length)+'%</dd>';
  }
  el.scrollTop=0;el.querySelector('.r-btns button').focus({preventScroll:true});
@@ -287,8 +279,7 @@ document.addEventListener('input',e=>{if(e.target.id==='r-name'&&entry){entry.na
 document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('[data-ropt]');if(b&&e.button===0)answer(+b.dataset.ropt,e.timeStamp)});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.ropt){if(e.detail===0)answer(+d.ropt,e.timeStamp)} // 자판·보조 기기로 누른 경우
- else if(d.rcourse){course=COURSES.find(c=>c.key===d.rcourse);paint()}
- else if(d.rmenu){course=null;saved.menu=d.rmenu;store();paint()}
+ else if(d.rmenu){saved.menu=d.rmenu;store();paint()}
  else if(d.rbpm){saved.bpm=+d.rbpm;store();paint()}
  else if(d.rstart)start(d.rstart==='miss'?shuffle(done.miss):null);
  else if(d.rours){ours=d.rours==='1';show()}

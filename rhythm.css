@@ -1,7 +1,5 @@
 /* 리듬 모드 */
-.r-practice{flex:none;display:grid;gap:5px;margin:0;padding:0}.r-practice p{font-size:14px;color:var(--soft)}.r-practice p b{margin-right:4px;color:var(--ink)}
-.r-practice div{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px 10px}
-.r-practice button{display:flex;align-items:center;gap:8px;min-height:50px;padding:4px 12px;border-radius:10px;text-align:left;color:var(--ink);background:var(--tint)}.r-practice .ic{flex:none;width:36px;filter:var(--dim)}.r-practice button b{font-weight:400;font-size:18px;line-height:1.2}.r-practice small{margin-left:auto;font:13px/1.35 "Noto Sans KR",sans-serif;white-space:nowrap}.r-practice [aria-pressed=true]{box-shadow:inset 0 0 0 4px var(--red)}
+.r-course{flex:1 1 auto;max-height:300px;position:relative;overflow:hidden;border-radius:10px;padding:18px;background:linear-gradient(var(--shade),var(--shade)),#f6c75a}.r-course b{display:block;font:400 26px/1.2 Jua,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}.r-course .ic{position:absolute;right:0;bottom:-6px;width:clamp(120px,40vw,190px);max-height:100%;filter:var(--dim)}
 #rhythm{position:fixed;inset:0;z-index:12;display:flex;flex-direction:column;overflow:hidden;color:#fff;background:var(--bg);transition:background-color .25s;touch-action:manipulation;user-select:none;-webkit-user-select:none;padding:0 max(16px,calc(50% - 460px),env(safe-area-inset-right,0px)) 0 max(16px,calc(50% - 460px),env(safe-area-inset-left,0px))}
 #rhythm[hidden],#rhythm [hidden]{display:none}
 .r-top{position:relative;display:flex;align-items:center;gap:12px;padding-block:10px;font:20px Jua,sans-serif;flex:none}.r-top button{background:#fff;color:#14233d;width:48px;padding:0}.r-top b{margin-left:auto;font-weight:400;font-size:24px}#r-combo{color:#ffe08a}
@@ -37,7 +35,7 @@
 .r-menus small{display:block;font:13px/1.35 "Noto Sans KR",sans-serif}.r-menus [aria-pressed=true]{box-shadow:inset 0 0 0 4px var(--red)}
 .r-menus button:nth-child(1){--sky:#f6c75a}.r-menus button:nth-child(2){--sky:#fbd8e2}.r-menus button:nth-child(3){--sky:#cbe6fb}.r-menus button:nth-child(4){--sky:#c0e8e2}.r-menus button:nth-child(5){--sky:#dcd3ee}.r-menus button:nth-child(6){--sky:#fddcc4}
 .r-speed{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line)}.r-speed button{padding:6px 2px;line-height:1.2}.r-speed small{display:block;font:13px "Noto Sans KR",sans-serif}.r-speed button{border-radius:0;border-bottom:4px solid #0000}.r-speed [aria-pressed=true]{border-color:var(--red)}
-.r-go{position:sticky;bottom:4px;z-index:1;width:100%;flex:none;margin-bottom:4px}
+.r-go{width:100%;flex:none;margin-bottom:4px}
 /* 결과 화면: 한 화면에, 틀린 문제만 안에서 스크롤 */
 .r-end{height:100%;width:100%;max-width:640px;margin:auto;display:flex;flex-direction:column;gap:clamp(6px,1.4vh,14px);text-align:center;padding-block:clamp(10px,2vh,28px) calc(18px + env(safe-area-inset-bottom,0px))}
 .r-end>*{flex:none}.r-sub{font-size:14px;opacity:.9}.r-end h2{font-size:clamp(22px,3.6vh,32px)}.r-end .r-total{font-family:Jua,sans-serif;color:#ffd45e;font-size:clamp(44px,8.5vh,84px);line-height:1}
@@ -48,7 +46,5 @@
 #r-class:empty{display:none}
 .r-end .r-miss{flex:1 1 90px;min-height:90px;overflow-y:auto;background:#0003;border-radius:16px;padding:10px 14px;text-align:left;touch-action:pan-y}.r-miss h3{font-size:18px}.r-miss ul{list-style:none;margin:0;padding:0}.r-miss li{border-top:1px solid #ffffff40;padding:7px 0;font-size:15px;line-height:1.4}.r-miss li:first-child{border:0}.r-miss b{display:block;color:#ffe08a}
 .r-btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.r-btns .go{grid-column:1/-1}.r-btns .sub{color:var(--ink);font-size:17px;padding-inline:4px}.r-btns .go+#r-home{grid-column:1/-1}
-@media(max-height:690px){.r-set>p{display:none}}
-@media(max-height:660px){.r-menus{grid-auto-rows:minmax(60px,1fr)}.r-menus b{font-size:17px}.r-menus b+small{display:none}}
-@media(max-height:600px){.r-menus{grid-auto-rows:minmax(52px,1fr)}.r-menus button{padding-block:7px}.r-menus span{max-width:none}.r-menus .ic{width:64px}.r-practice button{min-height:46px}}
-@media(max-height:480px) and (min-width:640px){.r-menus{grid-template-columns:repeat(3,1fr)}.r-practice{grid-template-columns:auto 1fr;align-items:center;gap:14px}.r-set .r-speed button{padding-block:2px}.r-set .go{min-height:48px;padding-block:6px}}
+@media(max-height:660px){.r-set>p{display:none}.r-menus{grid-auto-rows:minmax(60px,1fr)}.r-menus b{font-size:17px}.r-menus b+small{display:none}}
+@media(max-height:480px) and (min-width:640px){.r-menus{grid-template-columns:repeat(3,1fr)}}
