@@ -371,6 +371,7 @@ function vPick(){ // 배움길 고르기
 }
 const starTotal=()=>Object.values(S.stars).reduce((sum,n)=>sum+n,0);
 function dailyLine(){ // 날짜마다 하나씩, 일곱 개를 차례로
+ if(typeof DAILY==='undefined')return ''; // 새로 올린 직후 옛 questions.js가 남은 브라우저에서도 첫 화면은 나온다
  const [line,more,when,title,id]=DAILY[Date.parse(day())/864e5%DAILY.length];
  return `<details class="more daily"><summary><span><small>오늘의 실록 한 줄</small><b>${line}</b></span></summary><p>${more}</p><a class="from" href="https://sillok.history.go.kr/id/${id}" target="_blank" rel="noopener">출처: 조선왕조실록 ${when} ‘${title}’</a></details>`;
 }
