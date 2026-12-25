@@ -9,7 +9,7 @@
 - `app.js`: 게임 규칙, 화면, 저장
 - `art.js`: 신분 `RANKS`, 장터 물건 `ITEMS`, 그림 연결 코드
 - `assets/characters/`, `assets/scenes/`: 신분별 캐릭터와 배경 그림
-- `assets/puzzles/`: 보상 퍼즐 원본 그림
+- `assets/puzzles/`: 보상 퍼즐 원본 그림. 인왕제색도는 국립중앙박물관 소장품 ‘정선필 인왕제색도’(건희 1, 공공누리 제1유형: 출처표시)이고, 나머지 세 장은 출처를 아직 확인하지 못했다. 새 그림은 출처와 이용 조건을 확인하고 넣는다
 - `index.html`: 화면 틀과 CSS, 공유 그림과 아이콘 태그
 - `manifest.json`, `assets/icon-*.png`, `assets/share.jpg`: 홈 화면 아이콘과 카카오톡 등에 보이는 공유 그림
 - `rhythm.js`, `rhythm.css`: 리듬 모드. 문제 은행의 객관식(c)만 읽어 쓴다
