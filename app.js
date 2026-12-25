@@ -213,6 +213,13 @@ function rank(g){ // 모은 엽전 → 신분과 단계
  return{n,i,k,name:`${RANKS[i].n} ${k}단계`};
 }
 const isDone=()=>S.grow>=STEP*DAYS;
+function climb(head,from=99){ // 지금 신분의 칸과 끝에 선 다음 신분. from번째부터는 이번 판에 오른 칸
+ const {i,k}=rank(S.grow),{n,steps}=RANKS[i],fin=isDone(),done=fin?steps:k-1,part=S.grow%STEP/STEP*100;
+ return `<div class="climb">${head}<div class="cells" role="img" aria-label="${n} ${steps}칸 중 ${done}칸을 채웠어요">${Array.from({length:steps},(_,c)=>`<i class="${c>=from&&c<done?'new':''}"><b style="width:${c<done?100:c===done?part:0}%"></b></i>`).join('')}</div>${RANKS[i+1]?`<span class="next" aria-hidden="true">${hero(i+1)}</span>`:''}</div>`;
+}
+function toNext(){ // 다음 신분까지 남은 칸
+ const {i,k}=rank(S.grow);return `${RANKS[i+1]?.n||'완주'}까지 <b>${RANKS[i].steps-k+1}칸</b>`;
+}
 function missed(){ // 지난번 뒤로 빠진 날: 부적으로 막은 날과 막지 못한 날
  const m=S.last?Math.max(0,dnum(day())-dnum(S.last)-1):0,used=Math.min(m,S.charm);return{used,lost:m-used};
 }
@@ -346,13 +353,12 @@ function dailyLine(){ // 날짜마다 하나씩, 일곱 개를 차례로
  return `<details class="more daily"><summary><span><small>오늘의 실록 한 줄</small><b>${line}</b></span></summary><p>${more}</p><a class="from" href="https://sillok.history.go.kr/id/${id}" target="_blank" rel="noopener">출처: 조선왕조실록 ${when} ‘${title}’</a></details>`;
 }
 function vPath(){
- const g=S.grow,lv=rank(g),n=nextUnit(),done=S.days[day()]||0,fin=isDone(),{used,lost}=missed(),full=growthLeft()===0;
- const next=lv.k<RANKS[lv.i].steps?`${lv.k+1}단계`:RANKS[lv.i+1]?.n||'완주';
- const goal=fin?`${DAYS}단계 도전 완주!`:full?'오늘은 다 올랐어요':`${STEP-g%STEP}닢 모으면 ${next}`;
+ const lv=rank(S.grow),n=nextUnit(),done=S.days[day()]||0,fin=isDone(),{used,lost}=missed(),full=growthLeft()===0;
+ const goal=fin?`${DAYS}단계 도전 완주!`:full?'오늘은 다 올랐어요':toNext();
  const tell=done||fin?'':lost?'연속 기록이 끊겼어요. 오늘부터 다시 이어 가요.':used?'빠진 날은 부적이 지켜 주었어요. 오늘도 한 판!':'';
  const mine=myCourse(),go=!mine?`data-unit="${n}"`:courseNormal(mine).length?`data-course="${mine.key}"`:`data-course-beat="${mine.key}"`,name=mine?mine.name:'실록 배움길';
  return `<div class="home"><div class="stage">${scene(lv.i)}${hero(lv.i,S.wear,'me')}</div>
- <div class="status wrap"><div class="row"><h2>${lv.name}</h2><small>${PROFILES.list().length>1&&player.name?esc(player.name)+' · ':''}${goal}</small></div><div class="bar"><i style="width:${fin||full?100:g%STEP/STEP*100}%"></i></div>
+ <div class="status wrap">${climb(`<div class="row"><h2>${lv.name}</h2>${PROFILES.list().length>1&&player.name?`<span>${esc(player.name)}</span>`:''}<small>${goal}</small></div>`)}
  ${tell?`<p>${tell}</p>`:''}<button class="pick" data-view="pick" aria-label="배움길 바꾸기. 지금은 ${name}"><svg viewBox="0 0 80 80" aria-hidden="true">${ICON[mine?mine.art:'palace']}</svg>${name}<i></i></button><button class="go" ${go}>${done?'5분 더 풀기':'오늘의 5분 시작'}</button>${fin?'<button class="sub" id="anew">새 도전 시작하기</button>':''}${canPaste()?'<button class="sub" id="paste-start">하던 기록 붙여넣기</button><small>사파리에서 ‘기록 복사’를 먼저 눌러 주세요.</small>':''}${dailyLine()}</div></div>
  <div class="bands">${groupGates()}${mine?courseBand(mine,toneOf(mine)):roadBand(n,lv.i)}${drumBand()}${paintBand()}</div>
  ${mine?'<div class="wrap other"><button class="sub" data-pick="">실록 배움길로 바꾸기</button></div>':''}
@@ -825,6 +831,7 @@ function finishRound(){
  const haul=[coins+'닢',got&&'별 하나',fresh&&'그림 조각 '+(HOW[fresh]||fresh+'개'),has('부적 1장')&&'부적 한 장',has('노리개')&&'달빛 노리개',has('칭호')&&'실록 박사 칭호'].filter(Boolean).join(', ');
  const more=[`연속 ${S.streak}일째 공부했어요.`,a.used?`부적 ${a.used}장이 연속 기록을 지켜 주었어요.`:'',fin||fin0?'':full?'오늘 오를 만큼 다 올랐어요. 남은 엽전은 장터에서 써요.':`다음 단계까지 ${STEP-S.grow%STEP}닢 남았어요.`,browserOnly()&&!storageError&&!backupError?'기록 저장과 자동 백업도 마쳤어요.':''];
  endScreen(now,`<h2>${fin?`${DAYS}단계 도전 완주!`:up?`이제 ${RANKS[now].n}이 되었어요!`:step>0?`${lv.name}가 되었어요`:'한 판 끝! 수고했소'}</h2>
+ ${fin0?'':climb(`<p>${fin?`${RANKS[now].n} ${RANKS[now].steps}칸을 모두 채웠어요`:toNext()+' 남았어요'}</p>`,up?0:was.k-1)}
  <p>${ids.length}문제 중 ${first}문제를 한 번에 맞혔어요.${ranked?' 속도 랭킹에도 올랐어요!':''}</p>${up?`<p>${RANKS[now].d}</p>`:''}
  <p class="annal"><small>사관은 적는다</small>${annal(r,first,second)}${fin?` 이날 ${DAYS}단계를 모두 올랐다.`:up?` 이날 ${RANKS[now].n}이 되었다.`:''}</p>
  ${browserOnly()&&(storageError||backupError)?`<p role="status" style="color:var(--no)"><b>${storageError?'저장 실패 · 기록에서 파일로 백업해 주세요':'학습 기록 저장됨 · 자동 백업 실패'}</b></p>`:''}

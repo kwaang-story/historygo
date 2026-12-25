@@ -71,8 +71,11 @@ section{padding-block:30px}
 .pick{display:flex;align-items:center;gap:8px;width:100%;margin-bottom:10px;padding:5px 14px 5px 10px;border:2px solid var(--line);border-radius:14px;background:var(--card);font:400 19px/1 Jua,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}.pick svg{width:30px;height:30px}.pick i{border:6px solid #0000;border-top:8px solid var(--blue);margin:7px 0 0 auto}
 @media(max-height:660px){.home .stage{height:clamp(140px,26vh,300px)}}
 .status{padding-block:12px 0}
-.status .row{align-items:baseline;flex-wrap:wrap;gap:2px 10px}.status h2{font-size:28px}.status .row small{color:var(--soft)}
-.status .bar{height:8px;margin:8px 0 14px}
+.status .row{align-items:baseline;white-space:nowrap}.status h2{flex:none;font-size:28px}.status .row small{flex:none;font-size:16px;color:var(--ink)}.status .row span{min-width:0;margin-left:auto;overflow:hidden;text-overflow:ellipsis;font-size:15px;color:var(--soft)}
+/* 신분 칸: 첫 화면과 한 판 끝 화면이 같이 쓴다 */
+.climb{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;column-gap:10px;margin-bottom:12px}.climb small b,.climb p b{color:var(--blue)}
+.climb>*{min-width:0}.climb .cells{grid-column:1;display:flex;gap:4px;margin-top:6px}.cells i{flex:1;height:10px;border-radius:4px;background:var(--track);overflow:hidden}.cells i b{display:block;height:100%;background:var(--gold)}.cells .new{outline:2px solid var(--blue);outline-offset:1px}
+.climb .next{grid-area:1/2/3/3;position:relative;width:42px;height:46px;border-radius:10px;overflow:hidden;background:var(--track)}.next .character{position:absolute;left:-6px;top:0;width:54px;filter:grayscale(1) contrast(.55) brightness(1.25)}
 .status p{margin-bottom:12px;line-height:1.45}.status small{color:var(--soft)}
 .status .go,.status .sub{display:block;width:100%}.status .sub{margin-top:14px}
 .status .daily{margin-top:8px;border:0}.status .daily small,.status .daily b{display:block;line-height:1.35}.status .daily b{color:var(--ink)}.daily summary{padding-block:4px}.status .daily p{margin:2px 2px 0;line-height:1.55}.daily .from{margin-inline:2px}
@@ -246,7 +249,7 @@ details{border-top:1px solid var(--line);padding:10px 0}summary{cursor:pointer;f
 .finish{flex:1;min-height:0;width:100%;max-width:720px;margin-inline:auto;display:flex;flex-direction:column}
 .finish .body{display:flex;flex-direction:column}
 .finish .stage{flex:1 1 0;min-height:120px;max-height:270px}
-.report{flex:none;width:100%;max-width:620px;margin-inline:auto;padding:16px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px))}.report h2{font-size:28px}.report>p{margin-top:6px}
+.report{flex:none;width:100%;max-width:620px;margin-inline:auto;padding:16px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px))}.report h2{font-size:28px}.report>p{margin-top:6px}.report .climb{margin:2px 0 8px}.report .cells{gap:6px}
 .report .annal{margin-block:16px;font-size:19px;line-height:1.55;font-weight:500}.annal small{display:block;font-weight:400;color:var(--soft)}
 .more,.line{border-top:1px solid var(--line)}.more{padding:0}
 .more summary,.line{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:8px 2px;font:500 16px/1.4 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;text-align:left;list-style:none;border-radius:0}
@@ -254,7 +257,7 @@ details{border-top:1px solid var(--line);padding:10px 0}summary{cursor:pointer;f
 .more summary::after,.line::after{content:"";flex:none;width:9px;height:9px;margin:0 4px 0 auto;border:solid var(--soft);border-width:2px 2px 0 0;transform:rotate(45deg)}.more[open] summary::after{transform:rotate(135deg)}
 .more ul{list-style:none;margin:0;padding:0 2px 12px}.more li{padding:5px 0;line-height:1.5}.more li b{display:block}.more .sub{margin-bottom:12px}
 .last{flex:none;padding:10px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}.last .go{display:block;width:100%;max-width:588px;margin:auto}
-@media(max-width:374px){.report .annal{font-size:18px}}
+@media(max-width:374px){.report .annal{font-size:18px}}@media(max-height:640px){.finish .stage{min-height:84px}.report .annal{margin-block:10px}}
 @media(min-width:760px){.finish .stage{border-radius:16px;margin-top:16px}}
 dialog{border:0;border-radius:22px;background:var(--card);color:var(--ink);padding:24px;max-width:min(380px,calc(100vw - 32px));text-align:center}dialog::backdrop{background:#081630b8}dialog .row{justify-content:center;margin-top:16px}
 #profile-list .character{height:54px;flex:none}
