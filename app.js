@@ -411,14 +411,15 @@ function bonuses(first){
 const answer=q=>q[1]==='c'?q[3]:q[1]==='o'?(q[3]?'O':'X'):q[1]==='s'?q[3].join(' → '):q[3].map(p=>p.join(' – ')).join(', ');
 function ladder(){
  const lv=rank(S.grow);
- return `<div class="stairs">${RANKS.map((r,i)=>`<div class="s${i} ${i<=lv.i?'on':''} ${i===lv.i?'now':''}">${hero(i,i===lv.i?S.wear:[])}<span><b>${r.n}</b><small>${i===lv.i?lv.k+'/':''}${r.steps}단계</small></span></div>`).join('')}</div>
- <p class="wrap climbed">${DAYS}단계 중 <b>${lv.n}단계</b>예요. 도전 ${dayNo(S.begin)}일째이고, 하루에 최대 2단계씩 올라요.</p>`;
+ return `<div class="stairs">${RANKS.map((r,i)=>`<button class="s${i} ${i<=lv.i?'on':''} ${i===lv.i?'now':''}" data-rank="${i}" aria-pressed="${i===lv.i}" ${i>lv.i?'disabled':''}>${hero(i,i===lv.i?S.wear:[])}<span><b>${r.n}</b><small>${i===lv.i?lv.k+'/':''}${r.steps}단계</small></span></button>`).join('')}</div>
+ <p class="wrap climbed">${DAYS}단계 중 <b>${lv.n}단계</b>예요. 도전 ${dayNo(S.begin)}일째이고, 하루에 최대 2단계씩 올라요.</p>
+ <p class="wrap climbed" id="rank-story" aria-live="polite">${RANKS[lv.i].d}</p>${lv.i?'<p class="wrap climbed">계단을 누르면 지나온 신분 이야기도 볼 수 있어요.</p>':''}`;
 }
 function vLog(){
  const now=new Date(),m=new Date(now.getFullYear(),now.getMonth()+month,1),y=m.getFullYear(),mo=m.getMonth(),len=new Date(y,mo+1,0).getDate();
  let c='일월화수목금토'.split('').map(d=>`<div class="h">${d}</div>`).join('')+'<div></div>'.repeat(m.getDay());
  for(let d=1;d<=len;d++){const k=day(new Date(y,mo,d)),n=S.days[k];c+=`<div class="${n?'d':''} ${k===day()?'t':''}" ${n?`title="${n}판"`:''}>${n?BIGCOIN:''}<span>${d}</span></div>`}
- const cat=['시대','사건','인물'].map(k=>{let a=0,b=0;for(const i in S.seen)if(Q(i)?.[0]===k){a+=S.seen[i][0];b+=S.seen[i][0]+S.seen[i][1]}return[k,b?Math.round(a/b*100):0,b]});
+ const cat=['시대','사건','제도·문화','인물'].map(k=>{let a=0,b=0;for(const i in S.seen)if(Q(i)?.[0]===k){a+=S.seen[i][0];b+=S.seen[i][0]+S.seen[i][1]}return[k,b?Math.round(a/b*100):0,b]});
  const plays=Object.values(S.days).reduce((a,b)=>a+b,0);
  const name=esc(player.name)||'나그네',run=streakNow(),met=ALL.filter(id=>S.seen[id]).length;
  return `<section class="wrap logbook"><div class="row"><h2>${name}의 기록</h2>${canSwitch()?'<button class="sub" id="switch-user">사용자 바꾸기</button>':''}</div>
@@ -456,7 +457,7 @@ function reviewPanel(){
  ${['다시 풀어요','복습 중','익혔어요'].map((name,level)=>{
  const ids=wrongs(level);
  return `<details ${!level&&ids.length?'open':''}><summary>${name} · ${ids.length}문제</summary>
- ${ids.map(id=>{const q=Q(id);return `<details><summary>${esc(q[2])}<br><small>틀린 횟수 ${S.seen[id][1]}회 · ${S.review[id].last?'마지막 복습 '+S.review[id].last:'복습 날짜 없음'}</small></summary><b>${esc(answer(q))}</b><p>${esc(q.at(-1))}</p></details>`}).join('')||'아직 문제가 없어요.'}</details>`
+ ${ids.map(id=>{const q=Q(id);return `<details><summary>${esc(q[2])}<br><small>틀린 횟수 ${S.seen[id][1]}회 · ${S.review[id].last?'마지막 복습 '+S.review[id].last:'복습 날짜 없음'}</small></summary><b>${esc(answer(q))}</b><p>${esc(q.at(-1))}</p>${q[1]==='c'?q[4].map(o=>[o,whyNot(id,o)]).filter(x=>x[1]).map(([o,w])=>`<p class="why"><b>${esc(o)}</b> ${esc(w)}</p>`).join(''):''}</details>`}).join('')||'아직 문제가 없어요.'}</details>`
  }).join('')}</div>`;
 }
 function storagePanel(){
@@ -710,14 +711,14 @@ function ask(){
  if(q[1]==='m'){cur.a=shuffle([0,1,2,3]);cur.b=shuffle([0,1,2,3]);o=`<div class="opts pair">${[0,1,2,3].map(i=>`<button data-m="a${cur.a[i]}">${esc(q[3][cur.a[i]][0])}</button><button data-m="b${cur.b[i]}">${esc(q[3][cur.b[i]][1])}</button>`).join('')}</div>`}
  $('#body').innerHTML=`<div class="q"><span class="tag ${q[0]}">${q[0]}</span>${again?' <span class="soft">다시 풀어 봐요</span>':''}<h2 tabindex="-1">${esc(q[2])}</h2>${practiceMeta[id]?.그림?`<img style="display:block;max-width:100%;max-height:30vh;margin:0 auto 12px" src="${esc(practiceMeta[id].그림)}" alt="${esc(practiceMeta[id].그림설명||'문제 그림')}">`:''}${o}</div>`;$('#body').scrollTop=0;keepRound();
 }
-function judge(ok){
- R.state='fb';const{id,q,again}=cur;
+function judge(ok,pick){ // pick: 고른 보기. 틀린 객관식이면 그 보기가 무엇인지도 알려 준다
+ R.state='fb';const{id,q,again}=cur,why=!ok&&pick&&whyNot(id,pick);
  document.querySelectorAll('#body button').forEach(b=>b.disabled=true);if($('#check'))$('#check').remove();
  if(!again){R.res[id]=ok?2:0;if(!ok)R.queue.push(id)}else if(ok)R.res[id]=1;
  if(R.at===R.queue.length-1)R.ms=Math.max(1,Math.round((SECONDS-R.left)*1000));
  ok?beep(660,880):beep(240,200);
  trail(ok?'jump':'encourage',ok?'':'괜찮아요! 다시 해 봐요.');
- $('#fb').innerHTML=`<div class="fb ${ok?'':'x'}"><div class="wrap"><div><h3>${ok?['얼씨구, 맞았어요!','참 잘했소!','정답이오!'][Math.random()*3|0]:'아쉬워요!'}</h3>${ok||q[1]==='m'?'':`<p><b>정답: ${esc(answer(q))}</b></p>`}<p>${esc(q.at(-1))}</p></div><button class="go" id="cont">계속</button></div></div>`;
+ $('#fb').innerHTML=`<div class="fb ${ok?'':'x'}"><div class="wrap"><div><h3>${ok?['얼씨구, 맞았어요!','참 잘했소!','정답이오!'][Math.random()*3|0]:'아쉬워요!'}</h3>${ok||q[1]==='m'?'':`<p><b>정답: ${esc(answer(q))}</b></p>`}<p>${esc(q.at(-1))}</p>${why?`<p class="why"><b>${esc(pick)}</b> ${esc(why)}</p>`:''}</div><button class="go" id="cont">계속</button></div></div>`;
  $('#cont').focus({preventScroll:true});makeRoom();keepRound();
 }
 function makeRoom(){ // 설명 칸이 올라와도 보기가 모두 보이게 한다
@@ -729,7 +730,7 @@ function makeRoom(){ // 설명 칸이 올라와도 보기가 모두 보이게 �
 function advance(){if(!R||R.state!=='fb')return;R.at++;if(R.left<=0||R.at>=R.queue.length)finish();else ask()}
 function tap(b){
  if(!R||R.state!=='q'||b.disabled)return;const{q}=cur;
- if(b.dataset.c){const v=cur.list[b.dataset.c],ok=v===q[3];b.classList.add(ok?'good1':'bad');if(!ok)document.querySelector(`[data-c="${cur.list.indexOf(q[3])}"]`).classList.add('good1');judge(ok)}
+ if(b.dataset.c){const v=cur.list[b.dataset.c],ok=v===q[3];b.classList.add(ok?'good1':'bad');if(!ok)document.querySelector(`[data-c="${cur.list.indexOf(q[3])}"]`).classList.add('good1');judge(ok,q[1]==='c'?v:'')}
  else if(b.dataset.s){const i=+b.dataset.s,p=cur.seq.indexOf(i);p<0?cur.seq.push(i):cur.seq.splice(p,1);
   document.querySelectorAll('[data-s]').forEach(e=>{const n=cur.seq.indexOf(+e.dataset.s);e.classList.toggle('sel',n>=0);e.firstChild.textContent=n<0?'':n+1});$('#check').disabled=cur.seq.length<4}
  else if(b.dataset.m){const[k,n]=b.dataset.m;
@@ -861,6 +862,7 @@ addEventListener('popstate',()=>{
 /* ---------- 누르기와 자판 ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.view){show(d.view);if(d.group){const h=document.querySelectorAll('.group h3')[d.group];h.scrollIntoView();h.focus({preventScroll:true})}}
+ else if(d.rank!==undefined){document.querySelectorAll('[data-rank]').forEach(e=>e.setAttribute('aria-pressed',e===b));$('#rank-story').textContent=RANKS[d.rank].d}
  else if(d.pick!==undefined)changeProgress(()=>{S.course=d.pick;save('배움길 고르기');show('path');$('.pick').focus({preventScroll:true})});
  else if(d.course)start(d.course);
  else if(d.courseBeat){

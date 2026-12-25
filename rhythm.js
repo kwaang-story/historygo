@@ -3,22 +3,11 @@ const RHYTHM=(()=>{
 const KEY=PROFILES.key('sillok-rhythm-v2'), COUNT=10, LEAD=4, ANSWER=5, REVEAL=3, NEAR=.17, AHEAD=.13, SPEEDS=[100,120,140];
 const LONG=20;    // 이보다 길면 보여 주는 시간이 4박 → 8박
 const TOOLONG=40; // 이보다 길거나 줄바꿈(지문·사료)이 있으면 리듬 모드에서 뺀다
-// 문제 은행의 오답은 정답이 아님을 확인해 둔 것이라 그대로 쓰고,
-// 정답과 종류나 시대가 어긋난 것만 문제 은행에 이미 나온 이름으로 바꾼다.
-const SWAP={
- '0-0':['왕건','이방원','이방과'],
- '0-2':['왕자의 난','계유정난','중종반정'],
- '1-0':['태종','단종','성종'],
- '1-3':['박연','황희','이종무'],
- '2-3':['생육신','사관','암행어사'],
- '4-3':['최명길','김육','이괄'],
- '4-6':['선조','광해군','인조'], // 숙종 초에도 북벌 논의가 있어 뺐다
-};
-const units=(...n)=>id=>n.includes(+id.split('-')[0]), kind=k=>(id,q)=>q[0]===k;
+const units=(...n)=>id=>n.includes(+id.split('-')[0]), kind=(...k)=>(id,q)=>k.includes(q[0]);
 const MENUS=[
  {k:'all',n:'전체 섞기',d:'모든 시대에서 골고루',icon:'mix',f:()=>true},
  {k:'people',n:'인물',d:'왕, 신하, 장군, 학자',icon:'hangul',f:kind('인물')},
- {k:'event',n:'사건과 제도',d:'싸움, 제도, 책, 발명품',icon:'book',f:kind('사건')},
+ {k:'event',n:'사건과 제도',d:'싸움, 제도, 책, 발명품',icon:'book',f:kind('사건','제도·문화')},
  {k:'early',n:'조선 전기',d:'태조 ~ 명종',icon:'palace',f:units(0,1,2)},
  {k:'middle',n:'조선 중기',d:'선조 ~ 경종',icon:'ship',f:units(3,4)},
  {k:'late',n:'조선 후기',d:'영조 ~ 철종',icon:'gate',f:units(5,6)}];
@@ -169,7 +158,7 @@ function start(ids){
  if(!ids){const all=shuffle(pool(m));ids=shuffle([...all.filter(i=>!last.includes(i)),...all.filter(i=>last.includes(i))].slice(0,COUNT));last=ids}
  if(!ids.length)return alert('아직 풀 수 있는 문제가 없어요.');
  let from=LEAD;
- const list=ids.map(id=>{const q=quiz(id),P=q[2].length>LONG?8:4,L=P+ANSWER+REVEAL,c={id,q,P,L,from,opts:shuffle([q[3],...(typeof QUESTION_META!=="undefined"&&QUESTION_META[id]?.수정?q[4]:SWAP[id]||q[4])]),done:false};from+=L;return c});
+ const list=ids.map(id=>{const q=quiz(id),P=q[2].length>LONG?8:4,L=P+ANSWER+REVEAL,c={id,q,P,L,from,opts:shuffle([q[3],...q[4]]),done:false};from+=L;return c});
  stop();audioOn();
  run={menu:m.k,name:m.n,bpm:saved.bpm,ms:60000/saved.bpm,ranked,list,beats:from,at:-1,stage:'',score:0,combo:0,max:0,right:0,near:0,miss:[],log:[],paused:null,off:null,next:0,start:performance.now()+400};
  const el=shell();el.style.background=INK[0];
@@ -302,5 +291,5 @@ function preview(ids,bpm){
  if(SPEEDS.includes(bpm))saved.bpm=bpm;
  start(batch);
 }
-return{board,back,get run(){return run},MENUS,pool,SWAP,preview,openCourse,coursePool};
+return{board,back,get run(){return run},MENUS,pool,preview,openCourse,coursePool};
 })();
