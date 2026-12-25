@@ -223,7 +223,7 @@ function rank(g){ // 모은 엽전 → 신분과 단계
 const isDone=()=>S.grow>=STEP*DAYS;
 function climb(head,from=99){ // 지금 신분의 칸과 끝에 선 다음 신분. from번째부터는 이번 판에 오른 칸
  const {i,k}=rank(S.grow),{n,steps}=RANKS[i],fin=isDone(),done=fin?steps:k-1,part=S.grow%STEP/STEP*100;
- return `<div class="climb">${head}<div class="cells" role="img" aria-label="${n} ${steps}칸 중 ${done}칸을 채웠어요">${Array.from({length:steps},(_,c)=>`<i class="${c>=from&&c<done?'new':''}"><b style="width:${c<done?100:c===done?part:0}%"></b></i>`).join('')}</div>${RANKS[i+1]?`<span class="next" aria-hidden="true">${hero(i+1)}</span>`:''}</div>`;
+ return `<div class="climb">${head}<div class="cells" role="img" aria-label="${n} ${steps}칸 중 ${done}칸을 채웠어요">${Array.from({length:steps},(_,c)=>`<i class="${c>=from&&c<done?'new':''}" style="--n:${Math.max(0,c-from)}"><b style="width:${c<done?100:c===done?part:0}%"></b></i>`).join('')}</div>${RANKS[i+1]?`<span class="next" aria-hidden="true">${hero(i+1)}</span>`:''}</div>`;
 }
 const toStep=()=>STEP-S.grow%STEP; // 다음 칸까지 남은 엽전
 function showClimb(){ // 신분 오르는 법
@@ -328,6 +328,15 @@ function turn(from){
  const tab=v=>TABS.indexOf(PARENT[v]||v),way=from&&CSS.supports('overflow','clip')?Math.sign(tab(view)-tab(from)||!!PARENT[view]-!!PARENT[from]):0; // 문제 풀기를 닫을 때는 제자리에서 밝아진다
  $('#main').animate([{opacity:.15,transform:`translateX(${way*28}px)`},{opacity:1,transform:'none'}],{duration:200,easing:'ease-out'});
 }
+// 누를 때 반응: 그림만 잠깐 움직이고 저장이나 자리에는 손대지 않는다. ‘움직임 줄이기’를 켠 기기에서는 가만히 있다
+function react(e,...moves){
+ if(!e||calm.matches)return;
+ const t=getComputedStyle(e).transform,base=t==='none'?'':t;
+ e.animate(['',...moves,''].map(m=>({transform:`${base} ${m}`.trim()||'none'})),{duration:110*(moves.length+1),easing:'ease-out'});
+}
+const hop=e=>react(e,'scale(1.04,.95)','translateY(-9%) rotate(-3deg)','scale(1.03,.97)'),bump=e=>react(e,'scale(1.2)','scale(.95)');
+document.addEventListener('touchstart',()=>{},{passive:true}); // 옛 아이폰은 이 줄이 있어야 누르는 동안 단추가 들어간다
+document.addEventListener('click',e=>{const stage=e.target.closest('.stage');if(stage)hop(stage.querySelector('.me'))}); // 캐릭터 그림을 누르면 폴짝 뛴다
 function show(v){const from=view;if(from!=='sillok'||v!=='time')delete PARENT.time;view=v;month=logTab=0;render();seeNow();turn(from)}
 const courseNormal=c=>courseIds(c).filter(id=>ALL.includes(id));
 const isOpen=c=>!!(courseNormal(c).length||RHYTHM.coursePool(c).length);
@@ -772,16 +781,16 @@ function makeRoom(){ // 설명 칸이 올라와도 보기가 모두 보이게 �
 function advance(){if(!R||R.state!=='fb')return;R.at++;if(R.left<=0||R.at>=R.queue.length)finish();else ask()}
 function tap(b){
  if(!R||R.state!=='q'||b.disabled)return;const{q}=cur;
- if(b.dataset.c){const v=cur.list[b.dataset.c],ok=v===q[3];b.classList.add(ok?'good1':'bad');if(!ok)document.querySelector(`[data-c="${cur.list.indexOf(q[3])}"]`).classList.add('good1');judge(ok,q[1]==='c'?v:'')}
+ if(b.dataset.c){const v=cur.list[b.dataset.c],ok=v===q[3];b.classList.add(...(ok?['good1','hit']:['bad']));if(!ok){const a=document.querySelector(`[data-c="${cur.list.indexOf(q[3])}"]`);a.style.setProperty('--n',3);a.classList.add('good1')}judge(ok,q[1]==='c'?v:'')}
  else if(b.dataset.s){const i=+b.dataset.s,p=cur.seq.indexOf(i);p<0?cur.seq.push(i):cur.seq.splice(p,1);
-  document.querySelectorAll('[data-s]').forEach(e=>{const n=cur.seq.indexOf(+e.dataset.s);e.classList.toggle('sel',n>=0);e.firstChild.textContent=n<0?'':n+1});$('#check').disabled=cur.seq.length<4}
+  document.querySelectorAll('[data-s]').forEach(e=>{const n=cur.seq.indexOf(+e.dataset.s);e.classList.toggle('sel',n>=0);e.firstChild.textContent=n<0?'':n+1});$('#check').disabled=cur.seq.length<4;bump(b.firstChild)}
  else if(b.dataset.m){const[k,n]=b.dataset.m;
   if(cur.sel&&cur.sel.dataset.m[0]!==k){const a=cur.sel;a.classList.remove('sel');cur.sel=null;
-   if(a.dataset.m[1]===n){for(const e of[a,b]){e.classList.add('good1');e.disabled=true;e.insertAdjacentHTML('afterbegin',`<span class="k">${cur.hit+1}</span>`)}beep(700);if(++cur.hit===4)judge(cur.miss<2)}
+   if(a.dataset.m[1]===n){for(const e of[a,b]){e.classList.add('good1','hit');e.disabled=true;e.insertAdjacentHTML('afterbegin',`<span class="k">${cur.hit+1}</span>`)}beep(700);if(++cur.hit===4)judge(cur.miss<2)}
    else{cur.miss++;beep(240);for(const e of[a,b]){e.classList.add('bad');setTimeout(()=>e.classList.remove('bad'),500)}}}
   else{cur.sel?.classList.remove('sel');cur.sel=cur.sel===b?null:b;cur.sel?.classList.add('sel')}}
 }
-function checkOrder(){const ok=cur.seq.every((i,n)=>cur.list[i]===cur.q[3][n]);document.querySelectorAll('[data-s]').forEach(e=>{const n=cur.seq.indexOf(+e.dataset.s);e.classList.remove('sel');e.classList.add(cur.list[+e.dataset.s]===cur.q[3][n]?'good1':'bad')});judge(ok)}
+function checkOrder(){const ok=cur.seq.every((i,n)=>cur.list[i]===cur.q[3][n]);document.querySelectorAll('[data-s]').forEach(e=>{const n=cur.seq.indexOf(+e.dataset.s);e.classList.remove('sel');e.style.setProperty('--n',n);e.classList.add(cur.list[+e.dataset.s]===cur.q[3][n]?'good1':'bad')});judge(ok)}
 // 사관의 한마디: 이번 판의 결과만 적는다. 문제 은행에 없는 역사 이야기를 지어내지 않는다.
 const COUNT=['','한','두','세','네','다섯','여섯','일곱','여덟','아홉','열','열한','열두','열세','열네','열다섯'];
 const HOW=['','하나','둘','셋','넷','다섯','여섯','일곱','여덟','아홉','열','열하나','열둘','열셋','열넷','열다섯'];
@@ -808,6 +817,7 @@ function endScreen(i,html){
  $('#play').innerHTML=`<div class="finish"><div class="body"><div class="stage">${scene(i)}${hero(i,S.wear,'me')}</div><div class="report">${html}</div></div><div class="last"><button class="go" id="home">계속</button></div></div>`;
  const stage=$('.finish .stage');stage.style.cssText=`flex:none;height:${stage.offsetHeight}px`; // 펼쳐 봐도 그림 크기는 그대로
  $('#home').focus({preventScroll:true});
+ setTimeout(()=>hop($('.finish .me')),260);
 }
 async function finish(){
  if(!R||R.state==='saving')return;
@@ -951,15 +961,15 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(!price||S.coin<price||(k==='charm'?S.charm>=3:S.own.includes(k)))return;
   S.coin-=price;
   if(k==='charm')S.charm++;else{S.own.push(k);S.wear.push(k)}
-  save('장터 구입');beep(784,1047);render();
+  save('장터 구입');beep(784,1047);render();hop($('.stage .me'));bump($('#purse svg'));
   $(k==='charm'?'[data-buy="charm"]':`[data-wear="${k}"]`)?.focus({preventScroll:true});
  });
- else if(d.goods){goodsPick=d.goods;putOff='';render();$(`[data-goods="${d.goods}"]`).focus({preventScroll:true})}
+ else if(d.goods){goodsPick=d.goods;putOff='';render();hop($('.stage .me'));$(`[data-goods="${d.goods}"]`).focus({preventScroll:true})}
  else if(d.wear)changeProgress(()=>{
   if(!S.own.includes(d.wear))return;goodsPick=d.wear;putOff=S.wear.includes(d.wear)?d.wear:'';
   const i=S.wear.indexOf(d.wear);
   if(i<0)S.wear.push(d.wear);else S.wear.splice(i,1);
-  save('꾸미기');render();$(`[data-wear="${d.wear}"]`)?.focus({preventScroll:true});
+  save('꾸미기');render();hop($('.stage .me'));$(`[data-wear="${d.wear}"]`)?.focus({preventScroll:true});
  });
 });
 document.addEventListener('click',track);

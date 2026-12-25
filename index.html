@@ -33,13 +33,19 @@ html,body{height:100%}:root{--foot:calc(110px + env(safe-area-inset-bottom,0px))
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:hidden;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
 h1,h2,h3,.j,button{font-family:Jua,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:400}
 h1,h2,h3,p{margin:0}h2{font-size:var(--xl);line-height:1.2}h3{font-size:var(--l);line-height:1.3}
-button{font-size:18px;color:inherit;background:none;border:0;min-height:44px;cursor:pointer;padding:8px 14px;border-radius:var(--r)}
+button{font-size:18px;color:inherit;background:none;border:0;min-height:44px;cursor:pointer;padding:8px 14px;border-radius:var(--r);touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .22s cubic-bezier(.3,1.9,.5,1)}
 button:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
-button:disabled{cursor:default}
+/* 누르면 바로 들어가고, 떼면 살짝 튀며 돌아온다. 단추가 움직여도 ::before가 원래 자리를 덮어 가장자리를 눌러도 놓치지 않는다.
+   그림 칸(.band)은 넘치는 그림을 자르므로 틀은 두고 안쪽만 내린다. #to-climb은 ::after로 신분 칸 전체를 덮어서 움직이면 안 된다 */
+button:active{transform:translateY(2px);transition-duration:.05s}nav button:active,.shelf button:active,.pills button:active,.back:active,.month button:active{transform:scale(.94)}
+button:not(:disabled):active::before,summary:active::before{content:"";position:absolute;inset:-8px}nav .play:not(:disabled):active::before{inset:-44px -8px -8px}
+.band>*{transition:translate .22s cubic-bezier(.3,1.9,.5,1)}button.band:active{transform:none}button.band:active>*{translate:0 3px;transition-duration:.05s}#to-climb:active{transform:none;opacity:.6}
+summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .2s}summary:active{transform:translateY(1px)}
+button:disabled{cursor:default;transform:none}
 .wrap{max-width:1040px;margin:auto;padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px))}
-.go{background:var(--red);color:#fff;font:700 20px/1.3 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;min-height:56px;padding:12px 26px;box-shadow:0 4px 0 #8f1f17;border-radius:var(--r)}
-.go:active{transform:translateY(3px);box-shadow:0 1px 0 #8f1f17}
-.go:disabled{background:#8792a8;box-shadow:0 4px 0 #5f6a80}
+.go{background:var(--red);color:#fff;font:700 20px/1.3 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;min-height:56px;padding:12px 26px;--lip:#8f1f17;box-shadow:0 4px 0 var(--lip);border-radius:var(--r)}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 var(--lip)}
+.go:disabled{--lip:#5f6a80;background:#8792a8;box-shadow:0 4px 0 var(--lip);transform:none}
 .sub{border:2px solid var(--line);background:var(--card)}
 .soft{color:var(--soft)}small{font-size:var(--s)}
 .cross{display:block;width:20px;margin:auto;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}
@@ -50,17 +56,17 @@ header .wrap{display:flex;align-items:center;gap:6px 18px;min-height:60px}
 header h1{font-size:22px;margin-right:auto;white-space:nowrap}
 .st{display:flex;align-items:center;gap:6px;font:19px Jua,sans-serif;white-space:nowrap}
 nav{display:flex;gap:4px}nav button{display:flex;align-items:center;gap:5px}nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;flex:none}nav button[aria-current=true]{background:#fff;color:#173f8a}
-nav .play i{display:grid}nav .play svg{fill:currentColor}
+nav button[aria-current=true] svg{animation:pop .28s ease-out}@keyframes pop{45%{transform:scale(1.22)}}nav .play i{display:grid}nav .play svg{fill:currentColor}
 @media(max-width:900px){nav{position:fixed;inset:auto 0 0 0;background:var(--deep);z-index:5;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px max(6px,calc(50% - 280px)) calc(6px + env(safe-area-inset-bottom,0px))}
 nav button{flex-direction:column;gap:2px;padding:6px 2px;font-size:15px;line-height:1.1;color:#fff}nav button[aria-current=true]:not(.play){background:#ffffff2b;color:#ffd45e}
-nav .play,nav .play[aria-current=true]{background:none;color:#fff;justify-content:flex-end}nav .play i{position:absolute;top:-30px;width:58px;height:58px;border-radius:50%;background:var(--red);border:4px solid #fff;place-items:center;box-shadow:0 4px 0 #0c2a62}nav .play svg{width:30px;height:30px}nav .play[aria-current=true] span{color:#ffd45e}
+nav .play,nav .play[aria-current=true]{background:none;color:#fff;justify-content:flex-end}nav .play{position:relative}nav .play i{position:absolute;top:-36px;width:58px;height:58px;border-radius:50%;background:var(--red);border:4px solid #fff;place-items:center;box-shadow:0 4px 0 #0c2a62}nav .play svg{width:30px;height:30px}nav .play[aria-current=true] span{color:#ffd45e}
 main{padding-bottom:var(--foot)}}
 @media(max-width:700px){header h1{font-size:19px}header .wrap{gap:12px}}
 /* 그림 무대: 첫 화면, 끝 화면, 장터가 함께 쓴다 */
 .stage{position:relative;overflow:hidden;background:var(--tint)}
 .scene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center bottom}
 .scene-king{object-position:center 30%}
-.stage .me{position:absolute;left:50%;bottom:4%;height:91%;transform:translateX(-50%)}
+.stage .me{position:absolute;left:50%;bottom:4%;height:91%;transform:translateX(-50%);transform-origin:50% 92%}
 .character{position:relative;aspect-ratio:200/244}
 .character img,.character svg{position:absolute;inset:0;width:100%;height:100%}
 .character img{object-fit:contain}
@@ -248,27 +254,32 @@ details{border-top:1px solid var(--line);padding:10px 0}summary{cursor:pointer;f
 .body{position:relative;flex:1;min-height:0;overflow:hidden auto;width:100%;overscroll-behavior:contain}.q{max-width:720px;margin:auto;padding:14px max(16px,env(safe-area-inset-right,0px)) 28px max(16px,env(safe-area-inset-left,0px))}
 .tag{display:inline-block;background:var(--deep);color:#fff;border-radius:9px;padding:3px 12px;font:16px Jua,sans-serif}.tag.사건{background:#6b3f22}.tag.제도·문화{background:#0e5f70}.tag.인물{background:#7b3b8c}
 .q h2{margin:12px 0 20px;font-size:clamp(23px,4.6vw,31px);line-height:1.35}
-.opts{display:grid;gap:10px}.opts.ox{grid-template-columns:1fr 1fr}.opts.ox button{font-size:72px;line-height:1;min-height:150px;text-align:center}
+.opts{display:grid;gap:10px}.opts.ox{grid-template-columns:1fr 1fr}.opts.ox button{--h:150px;font-size:72px;line-height:1;text-align:center}
 .opts.pair{grid-template-columns:1fr 1fr}
-.opts button{display:flex;align-items:center;gap:12px;border:2px solid var(--line);border-bottom-width:5px;background:var(--card);text-align:left;font-size:var(--l);min-height:60px;line-height:1.25}
+.opts button{display:flex;align-items:center;gap:12px;border:2px solid var(--line);border-bottom-width:5px;background:var(--card);text-align:left;font-size:var(--l);--h:60px;min-height:var(--h);line-height:1.25}
 .opts.ox button{justify-content:center}.opts.pair button{font-size:17px;padding:8px 12px}
 .opts button:not(:disabled):hover,.opts .sel{border-color:var(--blue);background:var(--tint)}
 .opts .good1{border-color:var(--ok);background:var(--okbg);color:var(--ok)}.opts .bad{border-color:var(--no);background:var(--nobg);color:var(--no)}
 .opts .good1::after,.opts .bad::after,.fb h3::before{content:"";flex:none;width:26px;height:26px;margin-left:auto;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='12' fill='%230b6b4f' stroke='none'/%3E%3Cpath d='m6.5 12.500 4 4 7.500-8.500'/%3E%3C/svg%3E") center/contain no-repeat}.opts .bad::after,.fb.x h3::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='12' fill='%23a84600' stroke='none'/%3E%3Cpath d='m8 8 8 8m0-8-8 8'/%3E%3C/svg%3E")}
 .opts.pair{gap:14px 12px}.opts.pair button{position:relative}.opts.pair .good1{border-color:var(--line);border-bottom-width:2px;background:none;color:var(--soft)}.opts.pair .good1::after{position:absolute;right:-7px;top:-9px;width:24px;height:24px}.opts.pair .good1 .k{position:absolute;left:-7px;top:-9px;width:24px;height:24px;background:#0b6b4f;color:#fff;font-size:15px;line-height:1}.opts.ox button{position:relative}.opts.ox button::after{position:absolute;right:12px;top:12px}.opts.pair button::after{width:20px;height:20px}.fb h3{display:flex;align-items:center;gap:8px}.fb h3::before{margin:0}
+/* 보기를 누르면 두께만큼 들어간다. 맞은 답은 도장 찍듯 체크가 붙고, 틀린 답은 고개를 젓는다. 순서 문제는 1번부터 차례로 매긴다 */
+.opts button:active:not(:disabled){transform:translateY(3px);min-height:calc(var(--h) - 3px);margin-bottom:3px;border-bottom-width:2px}
+.opts .hit{animation:hit .3s ease-out}.opts .bad{animation:shake .36s ease-out}
+.opts .good1::after,.opts .bad::after{animation:stamp .3s ease-out both;animation-delay:calc(var(--n,0)*90ms)}
+@keyframes hit{45%{transform:scale(1.035)}}@keyframes shake{20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-3px)}}@keyframes stamp{from{opacity:0;transform:scale(2.1) rotate(-24deg)}70%{opacity:1;transform:scale(.9)}}
 /* 답을 고른 뒤 자리가 모자라면 보기를 줄이고(tight), 그래도 모자라면 걷는 그림을 접는다(bare) */
-.tight .q{padding-bottom:12px}.tight .opts{gap:6px}.tight .opts.pair{gap:12px 10px}.tight .opts button{min-height:44px;padding-block:3px;font-size:18px}.tight .opts.ox button{min-height:84px;font-size:52px}.tight .opts.pair button{font-size:var(--m)}.bare .trail-wrap{display:none}
+.tight .q{padding-bottom:12px}.tight .opts{gap:6px}.tight .opts.pair{gap:12px 10px}.tight .opts button{--h:44px;padding-block:3px;font-size:18px}.tight .opts.ox button{--h:84px;font-size:52px}.tight .opts.pair button{font-size:var(--m)}.bare .trail-wrap{display:none}
 @media(max-height:480px) and (min-width:640px){.opts:not(.ox){grid-template-columns:1fr 1fr}}
 .k{flex:none;width:30px;height:30px;border-radius:50%;background:var(--tint);display:grid;place-items:center;font-size:var(--m)}
 .fb{flex:none;padding-block:12px calc(16px + env(safe-area-inset-bottom,0px));background:var(--okbg)}.fb.x{background:var(--nobg)}
-.fb .wrap{max-width:720px;display:grid;grid-template-columns:1fr auto;gap:10px 18px;align-items:center}.fb p{line-height:1.45}.why{margin-top:4px;font-size:.94em}.fb h3{color:var(--ok);font-size:23px}.fb.x h3{color:var(--no)}.fb .go{background:#0b6b4f;box-shadow:0 4px 0 #064232}.fb.x .go{background:#a84600;box-shadow:0 4px 0 #6b2c00}
+.fb .wrap{max-width:720px;display:grid;grid-template-columns:1fr auto;gap:10px 18px;align-items:center}.fb p{line-height:1.45}.why{margin-top:4px;font-size:.94em}.fb h3{color:var(--ok);font-size:23px}.fb.x h3{color:var(--no)}.fb .go{--lip:#064232;background:#0b6b4f}.fb.x .go{--lip:#6b2c00;background:#a84600}
 @media(max-width:560px){.fb .wrap{grid-template-columns:1fr}}
 @media(min-width:900px) and (min-height:700px){#play>.top{margin-block:min(5vh,56px) 0}#play>.trail-wrap{margin-block:0}#play>.body{flex:0 1 auto}.fb{width:min(688px,calc(100% - 32px));margin:4px auto 0;padding-block:16px;border-radius:var(--r)}.fb .wrap{padding-inline:20px}}
 /* 끝 화면: 그림이 남는 높이를 쓰고, 계속 버튼은 늘 아래에 보인다 */
 .finish{flex:1;min-height:0;width:100%;max-width:720px;margin-inline:auto;display:flex;flex-direction:column}
 .finish .body{display:flex;flex-direction:column}
 .finish .stage{flex:1 1 0;min-height:120px;max-height:270px}
-.report{flex:none;width:100%;max-width:620px;margin-inline:auto;padding:16px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px))}.report h2{font-size:28px}.report>p{margin-top:6px}.report .climb{margin:2px 0 8px}.report .cells{gap:6px}
+.report{flex:none;width:100%;max-width:620px;margin-inline:auto;padding:16px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px))}.report h2{font-size:28px}.report>p{margin-top:6px}.report .climb{margin:2px 0 8px}.report .cells{gap:6px}.report .new b{animation:fill .4s ease-out both;animation-delay:calc(.25s + var(--n,0)*.16s);transform-origin:0}@keyframes fill{from{transform:scaleX(0)}}
 .report .annal{margin-block:16px;font-size:19px;line-height:1.55;font-weight:500}.annal small{display:block;font-weight:400;color:var(--soft)}
 .more,.line{border-top:1px solid var(--line)}.more{padding:0}
 .more summary,.line{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:8px 2px;font:500 16px/1.4 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;text-align:left;list-style:none;border-radius:0}
@@ -307,7 +318,7 @@ dialog{border:0;border-radius:22px;background:var(--card);color:var(--ink);paddi
 @keyframes turn{from{opacity:0;transform:translateX(36px)}}@keyframes rise{from{opacity:0;transform:translateY(18px)}}@keyframes fade{from{opacity:0}}
 /* 옆으로 미는 동안 폰 화면이 넓어지며 축소되지 않게 자른다. clip을 모르는 옛 아이폰에서는 turn()이 밀지 않고 밝아지기만 한다 */
 @supports(overflow:clip){html{overflow-x:clip}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}}
 .ledger{margin-top:30px}.ledger:first-child{margin-top:0}
 .ledger .row,.controls{display:flex;flex-wrap:wrap;gap:8px}
 .ledger .snapshot{display:grid;grid-template-columns:1fr auto;align-items:center;padding:12px 0;border-top:1px solid var(--line);font-size:var(--s)}
