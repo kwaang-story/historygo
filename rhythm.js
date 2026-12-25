@@ -95,10 +95,11 @@ const art=k=>`<svg class="ic" viewBox="0 0 80 80" aria-hidden="true">${ICON[k]}<
 function open(){ // 랭킹에 오르는 메뉴 여섯. 배움길의 ‘리듬으로’에서 오면 그 배움길 복습만 보인다
  stop();const el=shell();el.style.background='var(--drum)';
  el.innerHTML=`<div class="r-set"><div class="r-head"><h2>${course?'리듬으로 복습':'리듬 모드'}</h2><button class="sub" id="r-close" aria-label="닫기">${CROSS}</button></div>
- <p class="soft">문제를 보고 먼저 떠올린 다음, 보기가 나오면 박자에 맞춰 골라요.${muted()?' 지금은 소리가 꺼져 있어요.':''}</p>
- ${course?`<div class="r-course">${art(course.art)}<b>${course.name}</b>${Math.min(COUNT,coursePool(course).length)}문제<br>랭킹에는 안 올라가요</div>`:`<div class="r-menus">${MENUS.map(m=>`<button data-rmenu="${m.k}">${art(m.icon)}<span><b>${m.n}</b><small>${m.d}</small><small data-rbest="${m.k}"></small></span></button>`).join('')}</div>`}
+ <p class="soft">문제를 보고 먼저 떠올린 다음, 보기가 나오면 박자에 맞춰 골라요.</p>
+ <p class="soft r-sound">${muted()?'지금은 게임 소리가 꺼져 있어요.':'소리를 켜면 더 재미있어요.'} 소리가 없어도 번호가 금색일 때 누르면 박자가 맞아요.</p>
+ ${course?`<div class="r-course">${art(course.art)}<b>${course.name}</b>${Math.min(COUNT,coursePool(course).length)}문제<br>${ONLINE.solo?'최고 기록에는 안 남아요':'랭킹에는 안 올라가요'}</div>`:`<div class="r-menus">${MENUS.map(m=>`<button data-rmenu="${m.k}">${art(m.icon)}<span><b>${m.n}</b><small>${m.d}</small><small data-rbest="${m.k}"></small></span></button>`).join('')}</div>`}
  <div class="r-speed" role="group" aria-label="빠르기">${SPEEDS.map((b,i)=>`<button data-rbpm="${b}">${['보통','빠르게','아주 빠르게'][i]}<small>${b} BPM</small></button>`).join('')}</div>
- <button class="go r-go" data-rstart="new">시작하기</button></div>`;
+ <div class="r-start"><button class="sub" data-rstart="try">연습 2문제</button><button class="go r-go" data-rstart="new">시작하기</button></div></div>`;
  paint();el.scrollTop=0;$('.r-go').focus({preventScroll:true});
 }
 function shell(){const el=$('#rhythm');el.hidden=false;el.className='';document.body.style.overflow='hidden';$('#main').inert=$('header').inert=true;return el}
@@ -112,14 +113,14 @@ function deviceRanks(){
  }).sort((a,b)=>b.score-a.score);
 }
 function board(){ // 벽에 붙은 방처럼 종이 한 장에 이름을 적는다
- const kinds='<h2>랭킹</h2><div class="tabs two"><button aria-pressed="true">리듬 랭킹</button><button id="n-speed" aria-pressed="false">신분별 속도</button></div>';
+ const solo=ONLINE.solo,kinds=`<h2>${solo?'내 최고 기록':'랭킹'}</h2><div class="tabs two"><button aria-pressed="true">${solo?'리듬 모드':'리듬 랭킹'}</button><button id="n-speed" aria-pressed="false">신분별 속도</button></div>`;
  const both=ONLINE.on?`<div class="tabs pair">${[[1,'우리 반'],[0,'이 기기']].map(([v,n])=>`<button class="sub" data-rours="${v}" aria-pressed="${!!v===ours}">${n}</button>`).join('')}</div>`:'';
  if(ours){queueMicrotask(ONLINE.load);return`<div class="wall">${kinds}${both}<div class="sheet">${ONLINE.view(MENUS,SPEEDS,saved.name)}</div></div>`}
  const list=deviceRanks().filter(r=>!tab||r.bpm===tab).slice(0,TOP);
- return `<div class="wall">${kinds}${both}<div class="sheet"><p class="soft">이 기기에서 세운 기록이에요. 가족이나 친구와 번갈아 하며 겨뤄 보세요.</p>
+ return `<div class="wall">${kinds}${both}<div class="sheet"><p class="soft">${solo?'이 기기에서 세운 기록이에요.':'이 기기에서 세운 기록이에요. 가족이나 친구와 번갈아 하며 겨뤄 보세요.'}</p>
  <div class="tabs by">${[0,...SPEEDS].map(b=>`<button data-rtab="${b}" aria-pressed="${b===tab}">${b?b+' BPM':'모두'}</button>`).join('')}</div>
- ${list.length?`<ol class="board">${list.map((r,i)=>`<li class="g${i+1}"><b>${i+1}</b><div><strong>${esc(r.name||'나그네')}</strong><small class="soft">${MENUS.find(m=>m.k===r.menu).n} · ${r.bpm} BPM${r.day?` · <span style="white-space:nowrap">${r.day.slice(5).split('-').map(Number).join('월 ')}일</span>`:''}</small></div><em>${r.score.toLocaleString()}점</em></li>`).join('')}</ol>`
- :`<div class="none"><b>첫 이름을 기다려요</b><p class="soft">리듬 모드를 한 판 하면 여기에 이름이 올라가요.</p></div>`}</div></div>`;
+ ${list.length?`<ol class="board">${list.map((r,i)=>`<li class="g${i+1}"><b>${i+1}</b><div><strong>${solo?MENUS.find(m=>m.k===r.menu).n:esc(r.name||'나그네')}</strong><small class="soft">${solo?r.name&&r.name!==saved.name?esc(r.name)+' · ':'':MENUS.find(m=>m.k===r.menu).n+' · '}${r.bpm} BPM${r.day?` · <span style="white-space:nowrap">${r.day.slice(5).split('-').map(Number).join('월 ')}일</span>`:''}</small></div><em>${r.score.toLocaleString()}점</em></li>`).join('')}</ol>`
+ :`<div class="none"><b>${solo?'아직 기록이 없어요':'첫 이름을 기다려요'}</b><p class="soft">리듬 모드를 한 판 하면 여기에 ${solo?'점수가 남아요':'이름이 올라가요'}.</p></div>`}</div></div>`;
 }
 function paint(){
  document.querySelectorAll('[data-rmenu]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rmenu===saved.menu));
@@ -152,7 +153,8 @@ function lantern(x,y,h,c,a,k){ // 청사초롱: 기둥 높이가 눈높이를 �
 const FROM=[['0','-90px','0deg'],['110px','0','12deg'],['0','90px','0deg'],['-110px','0','-12deg'],['80px','-80px','25deg'],['-80px','80px','-25deg']];
 let run=null,raf=0,timer=0,last=[];
 const beatNow=()=>run?((run.paused??performance.now())-run.start)/run.ms:0;
-function start(ids){
+function start(ids,trial=false){ // trial: 두 문제 연습. 점수, 기록, 출석, 엽전 어디에도 남지 않는다
+ if(trial){const all=shuffle(course?coursePool(course):pool(MENUS.find(x=>x.k===saved.menu))),short=all.filter(id=>quiz(id)[2].length<=LONG);ids=[...short,...all.filter(id=>!short.includes(id))].slice(0,2)}
  if(course&&!ids)ids=shuffle(coursePool(course)).slice(0,COUNT);
  const m=MENUS.find(x=>x.k===saved.menu),ranked=!ids&&pool(m).length>=COUNT;
  if(!ids){const all=shuffle(pool(m));ids=shuffle([...all.filter(i=>!last.includes(i)),...all.filter(i=>last.includes(i))].slice(0,COUNT));last=ids}
@@ -160,9 +162,9 @@ function start(ids){
  let from=LEAD;
  const list=ids.map(id=>{const q=quiz(id),P=q[2].length>LONG?8:4,L=P+ANSWER+REVEAL,c={id,q,P,L,from,opts:shuffle([q[3],...q[4]]),done:false};from+=L;return c});
  stop();audioOn();
- run={menu:m.k,name:m.n,bpm:saved.bpm,ms:60000/saved.bpm,ranked,list,beats:from,at:-1,stage:'',score:0,combo:0,max:0,right:0,near:0,miss:[],log:[],paused:null,off:null,next:0,start:performance.now()+400};
+ run={trial,menu:m.k,name:m.n,bpm:saved.bpm,ms:60000/saved.bpm,ranked,list,beats:from,at:-1,stage:'',score:0,combo:0,max:0,right:0,near:0,miss:[],log:[],paused:null,off:null,next:0,start:performance.now()+400};
  const el=shell();el.style.background=INK[0];
- el.innerHTML=`<div class="r-top"><button id="r-pause" aria-label="멈춤">❚❚</button><span id="r-no">준비</span><span id="r-combo"></span><b id="r-score">0점</b></div>
+ el.innerHTML=`<div class="r-top"><button id="r-pause" aria-label="멈춤">❚❚</button><span id="r-no">준비</span><span id="r-combo"></span><b id="r-score">${trial?'연습':'0점'}</b></div>${trial?'<p class="r-guide" id="r-guide">숫자가 끝나면 문제가 나와요</p>':''}
  <div class="r-stage" id="r-stage"><div class="r-count" id="r-count"></div></div><div class="r-low"><canvas id="r-road" aria-hidden="true"></canvas><div class="r-info"><div class="r-dots" id="r-dots"></div><div class="r-time" id="r-time" hidden><i id="r-bar"></i>${'<u></u>'.repeat(ANSWER-1)}</div><p id="r-say" aria-live="polite"></p></div><div class="r-opts" id="r-opts"></div></div>
  <div class="r-rest" id="r-rest" hidden><h2>잠깐 멈췄어요</h2><button class="go" id="r-resume">계속하기</button><button class="sub" id="r-quit">그만하기</button></div>`;
  sizeStage();drawStage(0);$('#r-pause').focus({preventScroll:true});
@@ -174,6 +176,8 @@ function frame(){
  raf=requestAnimationFrame(frame);
  const b=beatNow();
  if(!calm.matches){const c=r.list[Math.max(0,r.at)];drawStage(b,c.from+c.P);$('#r-opts').style.transform=`translateY(${b>0?-5*Math.exp(-(b%1)*6):0}px)`}
+ { // 박자를 눈으로: 고리가 번호에 닿는 때가 박자이고, ‘박자까지 딱!’이 되는 동안(NEAR) 번호가 금색이다
+  const p=((b%1)+1)%1,e=$('.r-low').style;e.setProperty('--ring',calm.matches?0:p.toFixed(3));e.setProperty('--gold',p<=NEAR||p>=1-NEAR?1:calm.matches?0:Math.max(0,1-(p-NEAR)/.2).toFixed(3))}
  if(b<LEAD){const n=b<0?'':LEAD-Math.floor(b),c=$('#r-count');if(c.textContent!==String(n)){c.textContent=n;c.classList.remove('hit');void c.offsetWidth;c.classList.add('hit')}return}
  while(r.at<0||b>=r.list[r.at].from+r.list[r.at].L){
   if(r.at>=0&&!r.list[r.at].done)judge(null);
@@ -181,38 +185,39 @@ function frame(){
   ask();
  }
  const c=r.list[r.at],x=b-c.from;
- if(r.stage==='think'){[...$('#r-dots').children].forEach((d,i)=>d.classList.toggle('on',i<=x));if(x>=c.P)choices()}
+ if(r.stage==='think'){[...$('#r-dots').children].forEach((d,i)=>{d.classList.toggle('on',i<=x);d.classList.toggle('now',i===Math.floor(x))});if(x>=c.P)choices()}
  if(!c.done&&x>=c.P+ANSWER)judge(null);
  if(!c.done&&r.stage==='pick'){const left=Math.max(0,1-(x-c.P)/ANSWER);$('#r-bar').style.transform=`scaleX(${calm.matches?Math.ceil(left*ANSWER)/ANSWER:left})`}
  if(!c.out&&x>=c.L-1){c.out=true;$('#r-stage').classList.add('out')}
 }
 function ask(){
  const r=run,c=r.list[r.at],f=FROM[r.at%FROM.length],s=$('#r-stage');r.stage='think';
- $('#rhythm').style.background=INK[r.at%INK.length];$('#r-no').textContent=`${r.at+1} / ${r.list.length}`;
- $('#r-opts').innerHTML='';$('#r-say').textContent='';$('#r-time').hidden=true;$('#r-dots').hidden=false;$('#r-dots').innerHTML='<i></i>'.repeat(c.P);
+ $('#rhythm').style.background=INK[r.at%INK.length];$('#r-no').textContent=`${r.at+1} / ${r.list.length}`;guide('문제를 읽고 답을 떠올려요');
+ $('#r-opts').innerHTML='';$('#r-opts').classList.remove('live');$('#r-say').textContent='';$('#r-time').hidden=true;$('#r-dots').hidden=false;$('#r-dots').innerHTML='<i></i>'.repeat(c.P);
  s.className='r-stage';s.style.cssText=`--x:${f[0]};--y:${f[1]};--r:${f[2]};--ox:${['0','-130vw','130vw'][r.at%3]};--oy:${r.at%3?'0':'-110vh'};--fly:${r.ms*.9}ms`;
  const h=document.createElement('h2');h.setAttribute('aria-label',c.q[2]);let n=0;const gap=Math.min(45,r.ms*2/c.q[2].length);
  for(const w of c.q[2].split(' ')){const e=document.createElement('span');e.className='w';e.ariaHidden='true';for(const ch of w){const i=document.createElement('span');i.textContent=ch;i.style.animationDelay=n++*gap+'ms';e.append(i)}h.append(e,' ')}
  s.replaceChildren(h);fit();h.classList.add('in');
 }
+const guide=t=>{const e=$('#r-guide');if(e)e.textContent=t};
 function choices(){
- const r=run,c=r.list[r.at];r.stage='pick';$('#r-dots').hidden=true;$('#r-time').hidden=false;
+ const r=run,c=r.list[r.at];r.stage='pick';guide('번호가 금색일 때 답을 눌러요');$('#r-opts').classList.add('live');$('#r-dots').hidden=true;$('#r-time').hidden=false;
  $('#r-opts').replaceChildren(...c.opts.map((t,i)=>{const b=document.createElement('button'),k=document.createElement('i'),s=document.createElement('span');b.dataset.ropt=i;k.textContent=i+1;s.textContent=t;b.append(k,s);return b}));fit();
 }
 function answer(i,ts){
  const r=run;if(!r||r.paused!==null||r.stage!=='pick')return;const c=r.list[r.at];if(c.done||!c.opts[i])return;
  const now=performance.now(),t=ts<=now&&now-ts<250?ts:now,x=(t-r.start)/r.ms-c.from;
  if(x<c.P||x>=c.P+ANSWER)return;
- judge(i,Math.abs(x-Math.round(x)));
+ judge(i,x-Math.round(x));
 }
-function judge(i,gap){ // i가 null이면 시간 초과
- const r=run,c=r.list[r.at],ok=i!==null&&c.opts[i]===c.q[3];c.done=true;r.log.push(ok?gap<=NEAR?2:1:0);let say;
+function judge(i,off){ // i가 null이면 시간 초과. off: 박자보다 빠르면 음수, 늦으면 양수
+ const r=run,c=r.list[r.at],ok=i!==null&&c.opts[i]===c.q[3],gap=Math.abs(off);c.done=true;r.log.push(ok?gap<=NEAR?2:1:0);let say;
  if(ok){r.combo++;r.right++;r.max=Math.max(r.max,r.combo);const near=gap<=NEAR,plus=Math.min(50,(r.combo-1)*10),p=100+(near?50:0)+plus;if(near)r.near++;r.score+=p;
-  say=`정답! +${p}점${near?' 박자까지 딱!':''}`}
+  say=r.trial?near?'정답! 박자까지 딱!':`정답! 박자보다 조금 ${off<0?'빨랐어요':'늦었어요'}`:`정답! +${p}점${near?' 박자까지 딱!':''}`}
  else{r.combo=0;r.miss.push(c.id);say=i===null?'시간 초과!':'아쉬워요!'}
- if(r.stage!=='pick')choices();r.stage='done';
+ if(r.stage!=='pick')choices();r.stage='done';$('#r-opts').classList.remove('live');guide('초록색이 정답이에요');
  document.querySelectorAll('[data-ropt]').forEach((b,n)=>{b.disabled=true;b.className=c.opts[n]===c.q[3]?'good1':n===i?'bad':'dim'});
- $('#r-time').hidden=true;$('#r-say').textContent=say;$('#r-score').textContent=r.score.toLocaleString()+'점';$('#r-combo').textContent=r.combo>1?`${r.combo}연속`:'';
+ $('#r-time').hidden=true;$('#r-say').textContent=say;if(!r.trial)$('#r-score').textContent=r.score.toLocaleString()+'점';$('#r-combo').textContent=r.combo>1?`${r.combo}연속`:'';
  hit(ok);
 }
 function fit(){ // 글자가 넘치지 않을 때까지 줄인다(움직임의 영향을 받지 않는 크기로 잰다)
@@ -231,8 +236,13 @@ function resume(){
  $('#rhythm').classList.remove('rest');$('#r-rest').hidden=true;raf=requestAnimationFrame(frame);
 }
 function finish(){
+ if(run.trial){
+  const r=run,el=$('#rhythm');stop();el.style.background=INK[0];
+  el.innerHTML=`<div class="r-end r-tried"><h2>연습 끝!</h2><p>${r.list.length}문제 중 ${r.right}문제를 맞혔어요.${r.near?` 박자에도 ${r.near}번 딱 맞았어요.`:''}</p><div class="r-btns"><button class="go" data-rstart="new">시작하기</button><button class="sub" data-rstart="try">한 번 더 연습</button><button class="sub" id="r-home">메뉴로</button></div></div>`;
+  return el.querySelector('.go').focus({preventScroll:true});
+ }
  const r=run,key=r.menu+'-'+r.bpm,old=best(r.menu,r.bpm),fresh=r.ranked&&r.score>old;if(fresh)saved.best[key]=r.score;
- if(!ONLINE.on&&!saved.name)saved.name=nick(PROFILES.player().name);
+ if(ONLINE.solo||!ONLINE.on&&!saved.name)saved.name=nick(PROFILES.player().name)||saved.name;
  let mine=null,place=-1;if(r.ranked&&r.score>0){const d=new Date();mine={name:saved.name,score:r.score,menu:r.menu,bpm:r.bpm,day:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
   const all=[...saved.rank,mine].sort((x,y)=>y.score-x.score),same=all.filter(x=>x.bpm===r.bpm);place=same.indexOf(mine);if(place<TOP)saved.rank=all.filter(x=>x.bpm!==r.bpm||same.indexOf(x)<TOP);else mine=null}
  if(mine){
@@ -243,7 +253,7 @@ function finish(){
  stop();done=r;const el=$('#rhythm');el.style.background=INK[0];
  el.innerHTML=`<div class="r-end"><p class="r-sub">${r.ranked?r.name:'연습 (최고 기록에는 넣지 않아요)'} · ${r.bpm} BPM</p><h2>${r.right===r.list.length?'모두 맞혔어요!':'한 판 끝!'}</h2><p class="r-total">${r.score.toLocaleString()}점${fresh?'<span class="r-new">새 최고 기록!</span>':''}</p>
  <dl><div><dt>맞힌 수</dt><dd>${r.right}/${r.list.length}</dd></div><div><dt>최고 기록</dt><dd>${best(r.menu,r.bpm).toLocaleString()}</dd></div><div><dt>최고 연속</dt><dd>${r.max}</dd></div><div><dt>박자 딱!</dt><dd>${r.near}</dd></div></dl>
- ${mine?`<div class="r-name"><label for="r-name">랭킹 ${place+1}위!<small>진짜 이름 말고 별명</small></label><input id="r-name" maxlength="8" autocomplete="off" placeholder="나그네" value="${esc(saved.name)}"></div>`:''}<p id="r-class" aria-live="polite"></p><p id="r-attend" aria-live="polite"></p>
+ ${mine&&!ONLINE.solo?`<div class="r-name"><label for="r-name">랭킹 ${place+1}위!<small>진짜 이름 말고 별명</small></label><input id="r-name" maxlength="8" autocomplete="off" placeholder="나그네" value="${esc(saved.name)}"></div>`:''}<p id="r-class" aria-live="polite"></p><p id="r-attend" aria-live="polite"></p>
  <div class="r-miss" tabindex="0" role="region" aria-label="틀린 문제">${r.miss.length?`<h3>틀린 문제 ${r.miss.length}개</h3><ul>${r.miss.map(i=>`<li>${quiz(i)[2].replace(/</g,'&lt;')}<b>${esc(quiz(i)[3])}</b></li>`).join('')}</ul>`:'<h3>틀린 문제가 없어요. 참 잘했소!</h3>'}</div>
  <div class="r-btns"><button class="go" data-rstart="new">한 판 더</button>${r.miss.length?'<button class="sub" data-rstart="miss">틀린 문제만 다시</button>':''}<button class="sub" id="r-home">메뉴로</button></div></div>`;
  if(course){
@@ -271,7 +281,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(d.ropt){if(e.detail===0)answer(+d.ropt,e.timeStamp)} // 자판·보조 기기로 누른 경우
  else if(d.rmenu){saved.menu=d.rmenu;store();paint()}
  else if(d.rbpm){saved.bpm=+d.rbpm;store();paint()}
- else if(d.rstart)start(d.rstart==='miss'?shuffle(done.miss):null);
+ else if(d.rstart)start(d.rstart==='miss'?shuffle(done.miss):null,d.rstart==='try');
  else if(d.rours){ours=d.rours==='1';show()}
  else if(d.rtab){tab=+d.rtab;show();$(`[data-rtab="${tab}"]`).focus()}
  else if(b.id==='r-pause')pause();

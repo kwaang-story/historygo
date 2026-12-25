@@ -1,6 +1,6 @@
 {
 const $=s=>document.querySelector(s), ROUND=15, SECONDS=300, KEY=PROFILES.key('sillok-quiz-v1');
-const STEP=50, ROUND_REWARD=10, DAILY_REWARD=40, WEEK_REWARD=50;
+const STEP=50, ROUND_REWARD=10, DAILY_REWARD=40, WEEK_REWARD=50, RHYTHM_REWARD=10;
 const isWeek=n=>n>0&&n%7===0,isGift=n=>isWeek(n)||n===3||n===30; // 출석 선물이 있는 연속 일수
 const DAYS=RANKS.reduce((sum,r)=>sum+r.steps,0);
 const DAILY_GROWTH=STEP*2, PIECES=6, PUZZLE_REWARD=100;
@@ -53,6 +53,7 @@ function clean(o){ // 저장된 값은 모양을 확인하고 쓴다
   :int(o.grow);
  s.progressVersion=2;
  s.beat=/^\d{4}-\d\d-\d\d$/.test(o.beat)?o.beat:'';s.beats=int(o.beats);s.owed=Array.isArray(o.owed)?o.owed.map(n=>int(n)).filter(isGift):[]; // 리듬 출석: 마지막 날, 날 수, 다음 퀴즈 때 줄 선물
+ s.drum=/^\d{4}-\d\d-\d\d$/.test(o.drum)?o.drum:''; // 리듬 엽전을 받은 마지막 날
  s.grow=o.progressVersion===2?Math.min(growth,STEP*DAYS):migrateGrowth(growth);
  s.promoted=Math.max(rank(s.grow).i,int(o.promoted,RANKS.length-1));
  s.growthDay=typeof o.growthDay==='string'?o.growthDay:s.last;
@@ -231,7 +232,7 @@ function showClimb(){ // 신분 오르는 법
  $('#climb-body').innerHTML=`<p><b>하루에 퀴즈 한 판이면 한 칸은 꼭 올라요.</b> 엽전 ${STEP}닢이 한 칸이에요.</p>
  <dl><dt>한 번에 맞힌 문제마다</dt><dd>2닢</dd><dt>다시 풀어 맞힌 문제마다</dt><dd>1닢</dd><dt>한 판을 마치면</dt><dd>10닢</dd><dt>그날 첫 퀴즈면</dt><dd>${DAILY_REWARD}닢 더</dd><dt>7일 이어서 할 때마다</dt><dd>${WEEK_REWARD}닢 더</dd></dl>
  <p>${fin?`${DAYS}단계를 모두 올랐어요.`:`${RANKS[i+1]?.n||'완주'}까지 <b>${steps}칸, ${(steps-1)*STEP+toStep()}닢</b> 남았어요.`}</p>
- <p>하루에 두 칸까지 올라요. 리듬 모드는 출석만 돼요. 장터에서 엽전을 써도 내려가지 않아요.</p>`;
+ <p>하루에 두 칸까지 올라요. 리듬 모드에서 받은 엽전으로는 안 올라요. 장터에서 엽전을 써도 내려가지 않아요.</p>`;
  $('#climb-rule').showModal();
 }
 function missed(){ // 지난번 뒤로 빠진 날: 부적으로 막은 날과 막지 못한 날
@@ -240,7 +241,7 @@ function missed(){ // 지난번 뒤로 빠진 날: 부적으로 막은 날과 �
 function streakNow(){ // 부적으로 지킬 수 있으면 아직 살아 있는 기록
  if(!S.last)return 0;const miss=dnum(day())-dnum(S.last)-1;return miss<=S.charm?S.streak:0;
 }
-function attend(quiz=true){ // 리듬은 출석만 한다. 그날 걸린 선물은 owed에 맡겨 두었다가 다음 퀴즈 판에서 준다
+function attend(quiz=true){ // 리듬으로 출석하면 그날 걸린 선물은 owed에 맡겨 두었다가 다음 퀴즈 판에서 준다
  const t=day(),out={first:quiz&&!quizToday(),fresh:!S.days[t],due:[],used:0};
  if(out.fresh){const m=missed();out.used=m.used;S.charm-=m.used;
   S.streak=S.last&&!m.lost?S.streak+1:1;
@@ -249,10 +250,11 @@ function attend(quiz=true){ // 리듬은 출석만 한다. 그날 걸린 선물�
  if(quiz){if(!S.begin)S.begin=t;out.due=S.owed;S.owed=[]}
  S.days[t]=(S.days[t]||0)+1;return out;
 }
-addEventListener('rhythm-end',()=>changeProgress(()=>{ // 리듬 한 판을 마치면 rhythm.js가 알린다
- if(S.days[day()])return true;
- const a=attend(false),box=$('#r-attend');save('리듬 출석');if(!R)render();
- if(box)box.textContent=['오늘 출석했어요!',S.streak>1?`연속 ${S.streak}일째예요.`:'',a.used?`부적 ${a.used}장이 연속 기록을 지켜 주었어요.`:'',attendance()===100?'누적 100일, ‘실록 박사’ 칭호를 받았어요.':'',isGift(S.streak)?'출석 선물은 퀴즈 한 판을 마치면 받아요.':''].filter(Boolean).join(' ');
+addEventListener('rhythm-end',()=>changeProgress(()=>{ // 리듬 한 판을 마치면 rhythm.js가 알린다. 엽전은 하루 한 번, 신분(S.grow)은 그대로
+ if(S.drum===day())return true;
+ const a=S.days[day()]?null:attend(false),box=$('#r-attend');
+ S.drum=day();S.coin+=RHYTHM_REWARD;S.earned+=RHYTHM_REWARD;save('리듬 보상');if(!R)render();
+ if(box)box.textContent=[`오늘 첫 리듬 판, ${RHYTHM_REWARD}닢을 받았어요!`,...a?[S.streak>1?`출석도 연속 ${S.streak}일째예요.`:'출석도 했어요.',a.used?`부적 ${a.used}장이 연속 기록을 지켜 주었어요.`:'',attendance()===100?'누적 100일, ‘실록 박사’ 칭호를 받았어요.':'',isGift(S.streak)?'출석 선물은 퀴즈 한 판을 마치면 받아요.':'']:[]].filter(Boolean).join(' ');
  return true;
 }));
 function collectPuzzlePieces(extra=false){
@@ -308,6 +310,7 @@ let ac;function beep(...f){if(S.mute)return;try{ac??=new AudioContext();ac.resum
 
 /* ---------- 화면 ---------- */
 let view='path',month=0;
+if(ONLINE.solo)$('#n-rank span').textContent='최고 기록';
 const starRow=n=>`<div class="stars" role="img" aria-label="별 3개 중 ${n}개">${[1,2,3].map(i=>star(i<=n)).join('')}</div>`;
 function nextUnit(){for(let s=0;s<3;s++)for(let i=0;i<=MIX;i++)if((S.stars[i]||0)<=s)return i;return MIX}
 const unitName=i=>i===MIX?'실록 종합 한 판':UNITS[i].name;
@@ -490,7 +493,7 @@ function summaryPanel(){
  <dl>${[['최고 연속',S.best+'일'],['문제 풀이',total+'회'],['첫 정답률',total?Math.round(100*correct/total)+'%':'—'],['왕 달성',S.kings+'회'],['모은 엽전',S.earned.toLocaleString()+'닢'],['가진 부적',S.charm+'장'],['꾸미기',S.own.length+'개'],['명화 완성',PUZZLES.filter(p=>S.puzzles[p.id].pieces.length===PIECES).length+'점']].map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
  ${S.legacy?'<small>예전 기록은 남아 있던 엽전과 이번 도전의 왕 달성부터 집계해요.</small>':''}
  <div class="row"><h2>출석 선물</h2><button class="sub" id="n-puzzle">명화 퍼즐</button></div>
- <p>매일 첫 퀴즈에 40닢, 7일 연속마다 50닢을 더 받아요. 리듬 모드도 한 판 하면 출석이에요.${S.owed.length?' <b>맡아 둔 선물이 있어요. 퀴즈 한 판을 마치면 받아요.</b>':''}</p>
+ <p>매일 첫 퀴즈에 40닢, 7일 연속마다 50닢을 더 받아요. 리듬 모드도 한 판 하면 출석이고, 그날 첫 판에는 ${RHYTHM_REWARD}닢을 받아요.${S.owed.length?' <b>맡아 둔 선물이 있어요. 퀴즈 한 판을 마치면 받아요.</b>':''}</p>
  <div class="gifts">${milestones.map(([n,label])=>{const done=n===100?attendance()>=100:n===30?S.own.includes('moon'):streakNow()>=n&&!S.owed.includes(n);
  return `<div class="${done?'got':''}">${done?'✓ ':''}${n===100?'누적':'연속'} ${n}일<b>${label}</b></div>`}).join('')}</div>
  <small>부적이 가득 차면 80닢, 명화를 모두 모으면 새 조각 대신 100닢을 드려요. 노리개와 칭호는 한 번만 받아요.</small>
@@ -520,7 +523,7 @@ function storagePanel(){
  <small>출석 ${countDays(p)}일 · ${countPlays(p)}판 · 엽전 ${p.coin}닢</small></div>
  <button class="sub" data-recover="${time}-${int(p.rev)}">복구</button></div>`).join('')||'<p>첫 판을 끝내면 자동으로 백업돼요.</p>'}
  <h3>파일 백업</h3>`:''}
- <p>다른 기기에서 이어 하려면 백업 파일을 옮겨서 불러오세요. 닉네임과 학습 기록이 들어 있으니 소중히 보관해 주세요. 속도 랭킹은 이 기기에 남아요.</p>
+ <p>다른 기기에서 이어 하려면 백업 파일을 옮겨서 불러오세요. 닉네임과 학습 기록이 들어 있으니 소중히 보관해 주세요. 속도 기록은 이 기기에 남아요.</p>
  <div class="controls"><button class="sub" id="backup">백업 받기</button><button class="sub" id="restore">불러오기</button></div>
  <p>파일이 불편하면 기록을 글로 복사해서 옮길 앱이나 기기에 붙여넣어도 돼요.</p>
  <div class="controls"><button class="sub" id="copy-record">기록 복사</button><button class="sub" id="paste-record">붙여넣기</button></div>
@@ -603,6 +606,13 @@ function vPuzzle(){
  return `${courseTop('명화 퍼즐')}<section class="wrap" style="padding-top:14px"><p class="soft">새 단계에 오를 때마다 조각을 한 개 받아요. 같은 조각이 한 번 나올 수도 있어요. 그림 한 장을 완성하면 ${PUZZLE_REWARD}닢을 받아요.</p><div class="puzzle-gallery">${cards}</div></section>`;
 }
 function vSpeed(){
+ if(ONLINE.solo){ // 신분마다 가장 빠른 판 하나씩
+  const mine=RANKS.map((r,i)=>[r.n,readPlayer().ranks[i][0]]).filter(([,r])=>r);
+  return `<div class="wall"><h2>내 최고 기록</h2><div class="tabs two"><button id="n-rank-board" aria-pressed="false">리듬 모드</button><button aria-pressed="true">신분별 속도</button></div><div class="sheet">
+ <p class="soft">${ROUND}문제를 모두 풀고 첫 시도에 80% 이상 맞히면, 퀴즈를 시작할 때의 신분에 가장 빠른 기록이 남아요.</p>
+ <p class="row speed-name"><span>내 닉네임 <b>${esc(player.name)||'없음'}</b></span><button class="sub" id="edit-name">${player.name?'바꾸기':'정하기'}</button></p>
+ ${mine.length?`<table class="speed-table"><thead><tr><th scope="col">신분</th><th scope="col">시간</th><th scope="col">정답</th></tr></thead><tbody>${mine.map(([n,r])=>`<tr><th scope="row">${n}</th><td>${(r.ms/1000).toFixed(1)}초</td><td>${r.correct}/${ROUND}</td></tr>`).join('')}</tbody></table>`:'<div class="none"><b>아직 기록이 없어요</b></div>'}</div></div>`;
+ }
  const rows=PROFILES.list().flatMap(id=>readPlayer(id).ranks[speedRank]).sort(speedOrder).slice(0,SPEED_LIMIT);
  const results=rows.map((r,i)=>`<tr><td>${i+1}</td><th scope="row">${esc(r.name)}</th><td>${(r.ms/1000).toFixed(1)}초</td><td>${r.correct}/${ROUND}</td></tr>`).join('');
  return `<div class="wall"><h2>랭킹</h2><div class="tabs two"><button id="n-rank-board" aria-pressed="false">리듬 랭킹</button><button aria-pressed="true">신분별 속도</button></div><div class="sheet">
@@ -664,20 +674,21 @@ function showNickname(adding=false){
 const CHARM_HELD=`<g transform="translate(141 92) rotate(9) scale(.8)">${CHARM.replace(/<\/?svg[^>]*>/g,'')}</g>`; // 손에 든 부적
 let goodsPick='',putOff=''; // putOff: 방금 벗어 둔 물건
 const DRAPE=`<svg class="drape" viewBox="0 0 400 46" preserveAspectRatio="none" aria-hidden="true">${[0,1,2,3].map(i=>`<g transform="translate(${i*100})"><path class="c" d="M0 0H100V20Q92 42 50 42T0 20Z"/><path class="f" d="M10 3Q22 32 50 35M90 3Q78 32 50 35M26 3Q34 22 50 25M74 3Q66 22 50 25"/></g>`).join('')}${[0,1,2,3,4].map(i=>`<path class="t" d="M${i*100-5} 0h10l2 34-7 8-7-8z"/>`).join('')}</svg>`; // 무명 휘장과 비단 끈
+const wearWith=k=>[...S.wear.filter(w=>w!==k&&!(ITEMS[k].spot&&ITEMS[w].spot===ITEMS[k].spot)),k]; // 같은 자리 물건은 바꿔 든다
 function vShop(){ // 좌판에서 물건을 고르면 캐릭터가 걸쳐 보고, 그림 아래 종이에 설명과 값이 나온다
  const {i}=rank(S.grow);
- const goods=[['charm',{n:'연속 부적',p:80,d:'하루 빠져도 연속 기록을 지켜 줘요. 빠진 날마다 한 장씩 저절로 쓰여요.'},CHARM],
+ const goods=[['charm',{n:'연속 부적',p:80,d:'빠진 날마다 한 장씩 쓰여 연속 기록을 지켜 줘요. 조선에서는 단옷날 나쁜 일을 막으려고 대궐 문에 부적을 붙였어요.'},CHARM],
   ...Object.entries(ITEMS).map(([k,x])=>[k,x,`<svg viewBox="${x.v}" aria-hidden="true">${x.a}</svg>`])];
  const [id,x]=goods.find(([k])=>k===goodsPick)||goods.find(([k,x])=>k!=='charm'&&!x.reward&&!S.own.includes(k))||goods[0];
  const worn=S.wear.includes(id),trying=id!=='charm'&&!worn&&id!==putOff;
  const act=id==='charm'&&S.charm>=3?'<button disabled>가득 찼어요</button>':S.own.includes(id)?`<button class="sub" data-wear="${id}" aria-pressed="${worn}">${worn?'벗어 두기':'꾸미기'}</button>`
-  :x.reward?'<b>30일 연속 출석 선물</b>':`<button data-buy="${id}" ${S.coin<x.p?'disabled':''}>${S.coin<x.p?`${x.p-S.coin}닢 더 필요`:x.p+'닢에 사기'}</button>`;
- const state=(k,x)=>k==='charm'?x.p+'닢':S.wear.includes(k)?'착용 중':S.own.includes(k)?'내 것':x.reward?'선물':x.p+'닢';
- return `<div class="market"><div class="stage">${scene(i)}${hero(i,trying?[...S.wear,id]:S.wear,'me',id==='charm'?CHARM_HELD:'')}</div><div class="chosen" aria-live="polite"><h3>${x.n}${id==='charm'?` ${S.charm}/3장`:''}</h3><p>${x.d}</p><div class="act">${act}</div></div>
- <div class="stall">${DRAPE}<h2>한양 장터</h2><div class="shelves">${[goods.slice(0,3),goods.slice(3)].map(list=>`<div class="shelf">${list.map(([k,x,art])=>`<button data-goods="${k}" aria-pressed="${k===id}" aria-label="${x.n}, ${state(k,x)}">${art}<span class="price">${state(k,x)}</span></button>`).join('')}</div>`).join('')}</div></div></div>
- <section class="wrap shop-help"><details class="more"><summary><span>엽전 모으는 법</span></summary><p>한 번에 맞히면 2닢, 다시 풀어 맞히면 1닢, 한 판을 마치면 ${ROUND_REWARD}닢을 받아요. 매일 첫 퀴즈를 마치면 학습 보상 ${DAILY_REWARD}닢, 7일 연속 출석할 때마다 선물 ${WEEK_REWARD}닢을 더 받아요.</p>
+  :x.reward?'<b>30일 연속 출석 선물</b>':`<button data-buy="${id}" ${S.coin<x.p?'disabled':''}>${S.coin<x.p?`${(x.p-S.coin).toLocaleString()}닢 더 필요`:x.p.toLocaleString()+'닢에 사기'}</button>`;
+ const state=(k,x)=>k==='charm'?x.p+'닢':S.wear.includes(k)?'착용 중':S.own.includes(k)?'내 것':x.reward?'선물':x.p.toLocaleString()+'닢';
+ return `<div class="market"><div class="stage">${scene(i)}${hero(i,trying?wearWith(id):S.wear,'me',id==='charm'?CHARM_HELD:'')}</div><div class="chosen" aria-live="polite"><h3>${x.n}${id==='charm'?` ${S.charm}/3장`:''}</h3><p>${x.d}</p><div class="act">${act}</div></div>
+ <div class="stall">${DRAPE}<h2>한양 장터</h2><div class="shelves">${[goods.slice(0,5),goods.slice(5)].map(list=>`<div class="shelf">${list.map(([k,x,art])=>`<button data-goods="${k}" aria-pressed="${k===id}" aria-label="${x.n}, ${state(k,x)}">${art}<span class="price">${state(k,x)}</span></button>`).join('')}</div>`).join('')}</div></div></div>
+ <section class="wrap shop-help"><details class="more"><summary><span>엽전 모으는 법</span></summary><p>한 번에 맞히면 2닢, 다시 풀어 맞히면 1닢, 한 판을 마치면 ${ROUND_REWARD}닢을 받아요. 매일 첫 퀴즈를 마치면 학습 보상 ${DAILY_REWARD}닢, 7일 연속 출석할 때마다 선물 ${WEEK_REWARD}닢을 더 받아요. 리듬 모드는 그날 첫 판에 ${RHYTHM_REWARD}닢을 줘요.</p>
  <p>새 신분이 될 때마다 기념 엽전도 받아요. ${RANKS.slice(1).map(r=>`${r.n} ${r.bonus}닢`).join(', ')}이에요.</p></details>
- <details class="more"><summary><span>신분 오르는 법</span></summary><p>퀴즈 보상 엽전 ${STEP}닢마다 한 단계, 하루에 최대 두 단계 올라요. 하루 쉬거나 장터에서 엽전을 써도 신분은 내려가지 않아요. 쉬면 연속 기록만 다시 세요.</p></details>
+ <details class="more"><summary><span>신분 오르는 법</span></summary><p>퀴즈 보상 엽전 ${STEP}닢마다 한 단계, 하루에 최대 두 단계 올라요. 리듬 모드에서 받은 엽전으로는 안 올라요. 하루 쉬거나 장터에서 엽전을 써도 신분은 내려가지 않아요. 쉬면 연속 기록만 다시 세요.</p></details>
  <p class="soft">상평통보는 숙종 때인 1678년부터 널리 쓰인 동전이에요.</p></section>`;
 }
 
@@ -874,7 +885,7 @@ function finishRound(){
  const more=[`연속 ${S.streak}일째 나왔어요.`,a.used?`부적 ${a.used}장이 연속 기록을 지켜 주었어요.`:'',fin||fin0?'':full?'오늘 오를 만큼 다 올랐어요. 남은 엽전은 장터에서 써요.':`다음 단계까지 ${STEP-S.grow%STEP}닢 남았어요.`,browserOnly()&&!storageError&&!backupError?'기록 저장과 자동 백업도 마쳤어요.':''];
  endScreen(now,`<h2>${fin?`${DAYS}단계 도전 완주!`:up?`이제 ${RANKS[now].n}이 되었어요!`:step>0?`${lv.name}가 되었어요`:'한 판 끝! 수고했소'}</h2>
  ${fin0?'':climb(`<p>${fin?`${RANKS[now].n} ${RANKS[now].steps}칸을 모두 채웠어요`:full?'오늘 오를 수 있는 <b>2칸</b>을 다 올랐어요':step?`이번 판 <b>${gained}닢</b>으로 <b>${step}칸</b> 올랐어요`:`이번 판 ${gained}닢, 다음 칸까지 <b>${toStep()}닢</b>`}</p>`,up?0:was.k-1)}
- <p>${ids.length}문제 중 ${first}문제를 한 번에 맞혔어요.${ranked?' 속도 랭킹에도 올랐어요!':''}</p>${up?`<p>${RANKS[now].d}</p>`:''}
+ <p>${ids.length}문제 중 ${first}문제를 한 번에 맞혔어요.${ranked?ONLINE.solo?' 신분별 속도 기록도 남았어요!':' 속도 랭킹에도 올랐어요!':''}</p>${up?`<p>${RANKS[now].d}</p>`:''}
  <p class="annal"><small>사관은 적는다</small>${annal(r,first,second)}${fin?` 이날 ${DAYS}단계를 모두 올랐다.`:up?` 이날 ${RANKS[now].n}이 되었다.`:''}</p>
  ${browserOnly()&&(storageError||backupError)?`<p role="status" style="color:var(--no)"><b>${storageError?'저장 실패 · 기록에서 파일로 백업해 주세요':'학습 기록 저장됨 · 자동 백업 실패'}</b></p>`:''}
  <details class="more"><summary>${COIN}<span>${eul(haul)} 받았어요</span></summary><ul>${labels.filter(Boolean).map(t=>`<li>${t}</li>`).join('')}<li>${more.filter(Boolean).join(' ')}</li></ul>${pieces.length?'<button class="sub" id="reward-puzzle">명화 퍼즐 보기</button>':''}</details>
@@ -960,7 +971,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   const k=goodsPick=d.buy,price=k==='charm'?80:ITEMS[k]?.p;
   if(!price||S.coin<price||(k==='charm'?S.charm>=3:S.own.includes(k)))return;
   S.coin-=price;
-  if(k==='charm')S.charm++;else{S.own.push(k);S.wear.push(k)}
+  if(k==='charm')S.charm++;else{S.own.push(k);S.wear=wearWith(k)}
   save('장터 구입');beep(784,1047);render();hop($('.stage .me'));bump($('#purse svg'));
   $(k==='charm'?'[data-buy="charm"]':`[data-wear="${k}"]`)?.focus({preventScroll:true});
  });
@@ -968,7 +979,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(d.wear)changeProgress(()=>{
   if(!S.own.includes(d.wear))return;goodsPick=d.wear;putOff=S.wear.includes(d.wear)?d.wear:'';
   const i=S.wear.indexOf(d.wear);
-  if(i<0)S.wear.push(d.wear);else S.wear.splice(i,1);
+  if(i<0)S.wear=wearWith(d.wear);else S.wear.splice(i,1);
   save('꾸미기');render();hop($('.stage .me'));$(`[data-wear="${d.wear}"]`)?.focus({preventScroll:true});
  });
 });

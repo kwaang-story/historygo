@@ -1,6 +1,7 @@
 // 반 코드 랭킹(선택 기능). RANK_SERVER가 비어 있으면 아무 데도 접속하지 않는다.
 const ONLINE=(()=>{
 const KEY=PROFILES.key('sillok-class-v1'), on=/^https?:\/\//.test(RANK_SERVER), $=s=>document.querySelector(s);
+const solo=!on&&PROFILES.list().length===1; // 서버도 없고 사용자도 한 명이면 겨룰 상대가 없으니 ‘내 최고 기록’으로 보여 준다
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const SAY={no_class:'그런 반 코드가 없어요. 다시 확인해 주세요.',too_many:'잠시 뒤에 다시 해 주세요.',class_full:'이 반은 자리가 가득 찼어요.',not_owner:'반을 만든 기기에서만 지울 수 있어요.'};
 let C;{let o={};try{o=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
@@ -54,5 +55,5 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(b.dataset.cbpm){bpm=+b.dataset.cbpm;redraw()}
  else if(b.dataset.crid){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='정말 지울까요?';return}b.disabled=true;try{await call('remove',{key:C.key,rid:b.dataset.crid});load()}catch(e){b.textContent=why(e)}}
 });
-return{on,view,load,submit,rename,set redraw(f){redraw=f}};
+return{on,solo,view,load,submit,rename,set redraw(f){redraw=f}};
 })();
