@@ -103,19 +103,19 @@ function openCourse(key){
  course=next;open();
 }
 const art=k=>`<svg class="ic" viewBox="0 0 80 80" aria-hidden="true">${ICON[k]}</svg>`;
-function courseButtons(){
- return COURSES.map(c=>{
-  const n=coursePool(c).length;
-  return `<button data-rcourse="${c.key}" ${n?'':'disabled'} aria-pressed="${course===c}">${art(c.art)}<span><b>${c.name}</b><small>${n?Math.min(COUNT,n)+'문제 연습':'출시 예정'}</small></span></button>`;
- }).join('');
+const label=()=>course?course.name+' 연습하기':'시작하기';
+function practice(){ // 배움길 연습: 문제가 있는 배움길만 보인다. 같은 문제가 자주 나와 점수는 랭킹에 넣지 않는다
+ const list=COURSES.filter(c=>coursePool(c).length);
+ return list.length?`<section class="r-practice" aria-labelledby="r-practice-t"><p id="r-practice-t"><b>배움길 연습</b> 랭킹에는 안 올라가요</p><div>${list.map(c=>`<button data-rcourse="${c.key}">${art(c.art)}<b>${c.name}</b><small>${Math.min(COUNT,coursePool(c).length)}문제</small></button>`).join('')}</div></section>`:'';
 }
-function open(){
+function open(){ // 랭킹에 오르는 메뉴 여섯과 배움길 연습을 한 화면에서 고른다
  stop();const el=shell();el.style.background='';
- el.innerHTML=`<div class="r-set"><div class="r-head"><h2>리듬 모드</h2><button class="sub" id="r-switch">${course?'랭킹 도전':'배움길 연습'}</button><button class="sub" id="r-close" aria-label="닫기">✕</button></div>
- <p class="soft">${course?'배움길의 핵심 단서를 보고 인물이나 사건을 맞혀요. 연습 점수는 랭킹에 올라가지 않아요.':'문제를 보고 먼저 떠올린 다음, 보기가 나오면 박자에 맞춰 골라요.'}${muted()?' 지금은 소리가 꺼져 있어요.':''}</p>
- <div class="r-menus">${course?courseButtons():MENUS.map(m=>`<button data-rmenu="${m.k}">${art(m.icon)}<span><b>${m.n}</b><small>${m.d}</small><small data-rbest="${m.k}"></small></span></button>`).join('')}</div>
+ el.innerHTML=`<div class="r-set"><div class="r-head"><h2>리듬 모드</h2><button class="sub" id="r-close" aria-label="닫기">✕</button></div>
+ <p class="soft">문제를 보고 먼저 떠올린 다음, 보기가 나오면 박자에 맞춰 골라요.${muted()?' 지금은 소리가 꺼져 있어요.':''}</p>
+ <div class="r-menus">${MENUS.map(m=>`<button data-rmenu="${m.k}">${art(m.icon)}<span><b>${m.n}</b><small>${m.d}</small><small data-rbest="${m.k}"></small></span></button>`).join('')}</div>
+ ${practice()}
  <div class="r-speed" role="group" aria-label="빠르기">${SPEEDS.map((b,i)=>`<button data-rbpm="${b}">${['보통','빠르게','아주 빠르게'][i]}<small>${b} BPM</small></button>`).join('')}</div>
- <button class="go r-go" data-rstart="new">${course?course.name+' 연습하기':'시작하기'}</button></div>`;
+ <button class="go r-go" data-rstart="new"></button></div>`;
  paint();el.scrollTop=0;$('.r-go').focus({preventScroll:true});
 }
 function shell(){const el=$('#rhythm');el.hidden=false;el.className='';document.body.style.overflow='hidden';$('#main').inert=$('header').inert=true;return el}
@@ -139,7 +139,9 @@ function board(){ // 벽에 붙은 방처럼 종이 한 장에 이름을 적는�
  :`<ol class="board blank"><li><b>1</b><div><strong>첫 이름을 기다려요</strong><small class="soft">배움길에서 리듬 모드를 한 판 하면 여기에 이름이 올라가요.</small></div></li><li><b>2</b></li><li><b>3</b></li></ol>`}</div></div>`;
 }
 function paint(){
- document.querySelectorAll('[data-rmenu]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rmenu===saved.menu));
+ document.querySelectorAll('[data-rmenu]').forEach(b=>b.setAttribute('aria-pressed',!course&&b.dataset.rmenu===saved.menu));
+ document.querySelectorAll('[data-rcourse]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rcourse===course?.key));
+ const go=$('.r-set .r-go');if(go)go.textContent=label();
  document.querySelectorAll('[data-rbpm]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.rbpm===saved.bpm));
  document.querySelectorAll('[data-rbest]').forEach(b=>{const v=best(b.dataset.rbest,saved.bpm);b.textContent=v?`최고 ${v.toLocaleString()}점`:'아직 기록 없음'});
 }
@@ -285,9 +287,8 @@ document.addEventListener('input',e=>{if(e.target.id==='r-name'&&entry){entry.na
 document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('[data-ropt]');if(b&&e.button===0)answer(+b.dataset.ropt,e.timeStamp)});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.ropt){if(e.detail===0)answer(+d.ropt,e.timeStamp)} // 자판·보조 기기로 누른 경우
- else if(d.rcourse)openCourse(d.rcourse);
- else if(b.id==='r-switch'){if(course){course=null;open()}else {const first=COURSES.find(c=>coursePool(c).length);if(first)openCourse(first.key);else alert('준비 중이에요.')}}
- else if(d.rmenu){saved.menu=d.rmenu;store();paint()}
+ else if(d.rcourse){course=COURSES.find(c=>c.key===d.rcourse);paint()}
+ else if(d.rmenu){course=null;saved.menu=d.rmenu;store();paint()}
  else if(d.rbpm){saved.bpm=+d.rbpm;store();paint()}
  else if(d.rstart)start(d.rstart==='miss'?shuffle(done.miss):null);
  else if(d.rours){ours=d.rours==='1';show()}
