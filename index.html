@@ -71,13 +71,13 @@ section{padding-block:30px}
 .pick{display:flex;align-items:center;gap:8px;width:100%;margin-bottom:10px;padding:5px 14px 5px 10px;border:2px solid var(--line);border-radius:14px;background:var(--card);font:400 19px/1 Jua,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}.pick svg{width:30px;height:30px}.pick i{border:6px solid #0000;border-top:8px solid var(--blue);margin:7px 0 0 auto}
 @media(max-height:660px){.home .stage{height:clamp(140px,26vh,300px)}}
 .status{padding-block:12px 0}
-.status .row{align-items:baseline;white-space:nowrap}.status h2{flex:none;font-size:28px}.status .row small{flex:none;font-size:16px;color:var(--ink)}.status .row span{min-width:0;margin-left:auto;overflow:hidden;text-overflow:ellipsis;font-size:15px;color:var(--soft)}
+.status .row{align-items:baseline;white-space:nowrap}.status h2{flex:none;font-size:28px}.status .who{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;line-height:1.2}#to-climb{display:flex;align-items:center;gap:6px;min-height:0;padding:0;font:inherit;border-radius:10px}#to-climb::after{content:"";position:absolute;inset:-4px 0}#to-climb b{color:var(--blue)}#to-climb i{flex:none;width:20px;height:20px;border-radius:50%;background:var(--track);font:700 13px/20px "Noto Sans KR",sans-serif;text-align:center}@media(max-width:374px){#to-climb{gap:4px;font-size:14px}}
 /* 신분 칸: 첫 화면과 한 판 끝 화면이 같이 쓴다 */
-.climb{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;column-gap:10px;margin-bottom:12px}.climb small b,.climb p b{color:var(--blue)}
+.climb{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;column-gap:10px;margin-bottom:12px}.climb small b,.climb p b{color:var(--blue)}
 .climb>*{min-width:0}.climb .cells{grid-column:1;display:flex;gap:4px;margin-top:6px}.cells i{flex:1;height:10px;border-radius:4px;background:var(--track);overflow:hidden}.cells i b{display:block;height:100%;background:var(--gold)}.cells .new{outline:2px solid var(--blue);outline-offset:1px}
 .climb .next{grid-area:1/2/3/3;position:relative;width:42px;height:46px;border-radius:10px;overflow:hidden;background:var(--track)}.next .character{position:absolute;left:-6px;top:0;width:54px;filter:grayscale(1) contrast(.55) brightness(1.25)}
 .status p{margin-bottom:12px;line-height:1.45}.status small{color:var(--soft)}
-.status .go,.status .sub{display:block;width:100%}.status .sub{margin-top:14px}
+.status .go,.status .sub{display:block;width:100%}.status .go{padding-block:6px}.status .go small{display:block;font-size:14px;font-weight:500;line-height:1.25;color:#fff}.status .sub{margin-top:14px}
 .status .daily{margin-top:8px;border:0}.status .daily small,.status .daily b{display:block;line-height:1.35}.status .daily b{color:var(--ink)}.daily summary{padding-block:4px}.status .daily p{margin:2px 2px 0;line-height:1.55}.daily .from{margin-inline:2px}
 .list{list-style:none;margin-block:14px 0;padding-block:0}
 .list button{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:7px 0;border-radius:0;text-align:left;font:inherit}
@@ -306,6 +306,7 @@ dialog{border:0;border-radius:22px;background:var(--card);color:var(--ink);paddi
 .ledger input{padding:10px;border-radius:8px;border:1px solid var(--line);width:100%;font-size:16px}
 #sync-status{font-size:14px;text-align:right}#sync-status:empty{display:none}
 /* 홈 화면에 추가하기 */
+#climb-rule{width:390px;text-align:left}#climb-rule p{line-height:1.55}#climb-rule b{color:var(--blue)}#climb-rule dl{display:grid;grid-template-columns:1fr auto;margin:12px 0}#climb-rule dt,#climb-rule dd{margin:0;padding:8px 0;border-top:1px solid var(--line)}#climb-rule dd{font-weight:700;text-align:right}#climb-rule p+p{margin-top:10px}#climb-rule h3{margin-bottom:8px}#climb-rule .go{width:100%;margin-top:18px}
 #install{width:390px;text-align:left}#install p{margin-top:8px;line-height:1.5}#install ol{margin:12px 0;padding-left:20px}#install li{padding:5px 0;line-height:1.5}#install li svg{width:20px;height:20px;vertical-align:-4px}#install .go,#install .sub{width:100%}#install .sub{margin:6px 0}
 #again p,#quit p{margin-top:8px}#again .row,#quit .row{display:grid;grid-template-columns:1fr 1.3fr}#again button,#quit button{min-height:56px;padding-inline:6px}
 </style><link rel="stylesheet" href="rhythm.css"></head><body>
@@ -321,6 +322,7 @@ dialog{border:0;border-radius:22px;background:var(--card);color:var(--ink);paddi
 <div id="rhythm" role="region" aria-label="리듬 모드" hidden></div>
 <dialog id="quit"><h3>이번 판을 그만할까요?</h3><p>지금 나가면 이번 판은 기록되지 않아요.</p><div class="row"><button class="sub" id="q-leave">나가기</button><button class="go" id="q-stay" autofocus>계속 풀기</button></div></dialog>
 <dialog id="again" aria-labelledby="again-title"><h3 id="again-title">풀던 판이 있어요</h3><p id="again-text"></p><div class="row"><button class="sub" id="again-no">그만두기</button><button class="go" id="again-yes" autofocus>이어서 풀기</button></div></dialog>
+<dialog id="climb-rule" aria-labelledby="climb-title"><h3 id="climb-title">신분 오르는 법</h3><div id="climb-body"></div><button class="go" id="climb-close" autofocus>알겠어요</button></dialog>
 <dialog id="install" aria-labelledby="install-title"><h3 id="install-title">홈 화면에 추가하기</h3><div id="install-body"></div><button class="go" id="install-close">알겠어요</button></dialog>
 <dialog id="profile-dialog" aria-labelledby="profile-title">
 <div class="row"><h3 id="profile-title">누가 공부할까요?</h3><button class="sub" id="profile-close" aria-label="닫기"><svg class="cross" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
