@@ -102,17 +102,18 @@ function openCourse(key){
  if(!next||!coursePool(next).length)return;
  course=next;open();
 }
+const art=k=>`<svg class="ic" viewBox="0 0 80 80" aria-hidden="true">${ICON[k]}</svg>`;
 function courseButtons(){
  return COURSES.map(c=>{
   const n=coursePool(c).length;
-  return `<button data-rcourse="${c.key}" ${n?'':'disabled'} aria-pressed="${course===c}">${icon(c.art)}<span><b>${c.name}</b><small>${n?Math.min(COUNT,n)+'문제 연습':'출시 예정'}</small></span></button>`;
+  return `<button data-rcourse="${c.key}" ${n?'':'disabled'} aria-pressed="${course===c}">${art(c.art)}<span><b>${c.name}</b><small>${n?Math.min(COUNT,n)+'문제 연습':'출시 예정'}</small></span></button>`;
  }).join('');
 }
 function open(){
  stop();const el=shell();el.style.background='';
  el.innerHTML=`<div class="r-set"><div class="r-head"><h2>리듬 모드</h2><button class="sub" id="r-switch">${course?'랭킹 도전':'배움길 연습'}</button><button class="sub" id="r-close" aria-label="닫기">✕</button></div>
  <p class="soft">${course?'배움길의 핵심 단서를 보고 인물이나 사건을 맞혀요. 연습 점수는 랭킹에 올라가지 않아요.':'문제를 보고 먼저 떠올린 다음, 보기가 나오면 박자에 맞춰 골라요.'}${muted()?' 지금은 소리가 꺼져 있어요.':''}</p>
- <div class="r-menus">${course?courseButtons():MENUS.map(m=>`<button data-rmenu="${m.k}">${icon(m.icon)}<span><b>${m.n}</b><small>${m.d}</small><small data-rbest="${m.k}"></small></span></button>`).join('')}</div>
+ <div class="r-menus">${course?courseButtons():MENUS.map(m=>`<button data-rmenu="${m.k}">${art(m.icon)}<span><b>${m.n}</b><small>${m.d}</small><small data-rbest="${m.k}"></small></span></button>`).join('')}</div>
  <div class="r-speed" role="group" aria-label="빠르기">${SPEEDS.map((b,i)=>`<button data-rbpm="${b}">${['보통','빠르게','아주 빠르게'][i]}<small>${b} BPM</small></button>`).join('')}</div>
  <button class="go r-go" data-rstart="new">${course?course.name+' 연습하기':'시작하기'}</button></div>`;
  paint();el.scrollTop=0;$('.r-go').focus({preventScroll:true});
@@ -127,14 +128,15 @@ function deviceRanks(){
   return Array.isArray(rows)?ranks(rows):[];
  }).sort((a,b)=>b.score-a.score);
 }
-function board(){
+function board(){ // 벽에 붙은 방처럼 종이 한 장에 이름을 적는다
+ const kinds='<h2>랭킹</h2><div class="tabs two"><button aria-pressed="true">리듬 랭킹</button><button id="n-speed" aria-pressed="false">신분별 속도</button></div>';
  const both=ONLINE.on?`<div class="tabs pair">${[[1,'우리 반'],[0,'이 기기']].map(([v,n])=>`<button class="sub" data-rours="${v}" aria-pressed="${!!v===ours}">${n}</button>`).join('')}</div>`:'';
- if(ours){queueMicrotask(ONLINE.load);return`<section class="wrap"><div class="row"><h2>리듬 랭킹</h2><button class="sub" id="n-speed">신분별 속도 랭킹</button></div>${both}${ONLINE.view(MENUS,SPEEDS,saved.name)}</section>`}
+ if(ours){queueMicrotask(ONLINE.load);return`<div class="wall">${kinds}${both}<div class="sheet">${ONLINE.view(MENUS,SPEEDS,saved.name)}</div></div>`}
  const list=deviceRanks().filter(r=>!tab||r.bpm===tab).slice(0,TOP);
- return `<section class="wrap"><div class="row"><h2>리듬 랭킹</h2><button class="sub" id="n-speed">신분별 속도 랭킹</button></div><p class="soft">이 기기에서 세운 기록의 순위예요. 가족이나 친구와 번갈아 하며 겨뤄 보세요.</p>${both}
- <div class="tabs">${[0,...SPEEDS].map(b=>`<button class="sub" data-rtab="${b}" aria-pressed="${b===tab}">${b?b+' BPM':'모두'}</button>`).join('')}</div>
+ return `<div class="wall">${kinds}${both}<div class="sheet"><p class="soft">이 기기에서 세운 기록이에요. 가족이나 친구와 번갈아 하며 겨뤄 보세요.</p>
+ <div class="tabs by">${[0,...SPEEDS].map(b=>`<button data-rtab="${b}" aria-pressed="${b===tab}">${b?b+' BPM':'모두'}</button>`).join('')}</div>
  ${list.length?`<ol class="board">${list.map((r,i)=>`<li class="g${i+1}"><b>${i+1}</b><div><strong>${esc(r.name||'나그네')}</strong><small class="soft">${MENUS.find(m=>m.k===r.menu).n} · ${r.bpm} BPM${r.day?` · <span style="white-space:nowrap">${r.day.slice(5).split('-').map(Number).join('월 ')}일</span>`:''}</small></div><em>${r.score.toLocaleString()}점</em></li>`).join('')}</ol>`
- :`<div class="stage" style="border-radius:18px;height:260px">${scene(4)}</div><h3 style="margin-top:18px">아직 기록이 없어요</h3><p class="soft">배움길에서 리듬 모드를 한 판 하면 여기에 이름이 올라가요.</p>`}</section>`;
+ :`<ol class="board blank"><li><b>1</b><div><strong>첫 이름을 기다려요</strong><small class="soft">배움길에서 리듬 모드를 한 판 하면 여기에 이름이 올라가요.</small></div></li><li><b>2</b></li><li><b>3</b></li></ol>`}</div></div>`;
 }
 function paint(){
  document.querySelectorAll('[data-rmenu]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rmenu===saved.menu));
