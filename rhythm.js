@@ -134,7 +134,7 @@ function board(){
  return `<section class="wrap"><div class="row"><h2>리듬 랭킹</h2><button class="sub" id="n-speed">신분별 속도 랭킹</button></div><p class="soft">이 기기에서 세운 기록의 순위예요. 가족이나 친구와 번갈아 하며 겨뤄 보세요.</p>${both}
  <div class="tabs">${[0,...SPEEDS].map(b=>`<button class="sub" data-rtab="${b}" aria-pressed="${b===tab}">${b?b+' BPM':'모두'}</button>`).join('')}</div>
  ${list.length?`<ol class="board">${list.map((r,i)=>`<li class="g${i+1}"><b>${i+1}</b><div><strong>${esc(r.name||'나그네')}</strong><small class="soft">${MENUS.find(m=>m.k===r.menu).n} · ${r.bpm} BPM${r.day?` · <span style="white-space:nowrap">${r.day.slice(5).split('-').map(Number).join('월 ')}일</span>`:''}</small></div><em>${r.score.toLocaleString()}점</em></li>`).join('')}</ol>`
- :`<div class="hero" style="border-radius:22px;height:260px">${scene(4)}</div><h3 style="margin-top:18px">아직 기록이 없어요</h3><p class="soft">배움길에서 리듬 모드를 한 판 하면 여기에 이름이 올라가요.</p>`}</section>`;
+ :`<div class="stage" style="border-radius:18px;height:260px">${scene(4)}</div><h3 style="margin-top:18px">아직 기록이 없어요</h3><p class="soft">배움길에서 리듬 모드를 한 판 하면 여기에 이름이 올라가요.</p>`}</section>`;
 }
 function paint(){
  document.querySelectorAll('[data-rmenu]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rmenu===saved.menu));
@@ -273,6 +273,10 @@ function close(){stop();const el=$('#rhythm');el.hidden=true;el.innerHTML='';doc
  const target=course&&document.querySelector(`[data-course-beat="${course.key}"]`);course=null;
  (target||$('#to-rhythm'))?.focus({preventScroll:true})}
 
+function back(){ // 휴대폰 뒤로 가기: 놀이 중이면 멈추고, 멈췄거나 끝났으면 메뉴로, 메뉴면 닫는다
+ if(run&&run.paused===null)pause();else if(run||document.querySelector('.r-end'))open();else close();
+}
+
 /* ---------- 입력 ---------- */
 document.addEventListener('change',e=>{if(e.target.id==='r-name')ONLINE.rename(saved.name)});
 document.addEventListener('input',e=>{if(e.target.id==='r-name'&&entry){entry.name=saved.name=nick(e.target.value);store()}});
@@ -304,5 +308,5 @@ function preview(ids,bpm){
  if(SPEEDS.includes(bpm))saved.bpm=bpm;
  start(batch);
 }
-return{board,get run(){return run},MENUS,pool,SWAP,preview,openCourse,coursePool};
+return{board,back,get run(){return run},MENUS,pool,SWAP,preview,openCourse,coursePool};
 })();

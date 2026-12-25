@@ -3,7 +3,7 @@
 .r-menus [data-rcourse]:disabled{opacity:.67}
 .r-menus [data-rcourse] small:last-child{display:block}
 @media(max-width:460px){.r-menus [data-rcourse]{padding:5px;gap:6px}.r-menus [data-rcourse] b{font-size:16px}.r-menus [data-rcourse] .ic{width:33px}.r-head h2{font-size:22px}}
-#rhythm{position:fixed;inset:0;z-index:12;display:flex;flex-direction:column;overflow:hidden;color:#fff;background:var(--bg);transition:background-color .25s;touch-action:manipulation;user-select:none;-webkit-user-select:none;padding:0 max(16px,calc(50% - 460px))}
+#rhythm{position:fixed;inset:0;z-index:12;display:flex;flex-direction:column;overflow:hidden;color:#fff;background:var(--bg);transition:background-color .25s;touch-action:manipulation;user-select:none;-webkit-user-select:none;padding:0 max(16px,calc(50% - 460px),env(safe-area-inset-right,0px)) 0 max(16px,calc(50% - 460px),env(safe-area-inset-left,0px))}
 #rhythm[hidden],#rhythm [hidden]{display:none}
 .r-top{position:relative;display:flex;align-items:center;gap:12px;padding-block:10px;font:20px Jua,sans-serif;flex:none}.r-top button{background:#fff;color:#14233d;width:48px;padding:0}.r-top b{margin-left:auto;font-weight:400;font-size:24px}#r-combo{color:#ffe08a}
 .r-stage{position:relative;flex:1;min-height:0;display:grid;place-items:center;text-align:center}
