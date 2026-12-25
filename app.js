@@ -782,10 +782,11 @@ function finishRound(){
   ...pieces.map(p=>p.puzzle.name+(p.complete?' 완성 100닢':p.duplicate?' 중복 조각':' 조각'))];
  S.rewards.push({date:day(),text:labels.filter(Boolean).join(' · '),coins});
  R=null;save('퀴즈 완료');dropRound();
- if(browserOnly()&&!/Firefox/.test(navigator.userAgent))navigator.storage?.persist?.().catch(()=>{}); // 저장 공간이 모자라도 먼저 지우지 않게 부탁한다beep(...(up||fin?[523,659,784,1047]:[523,659,784]));
+ if(browserOnly()&&!/Firefox/.test(navigator.userAgent))navigator.storage?.persist?.().catch(()=>{}); // 저장 공간이 모자라도 먼저 지우지 않게 부탁한다
+ beep(...(up||fin?[523,659,784,1047]:[523,659,784]));
  const miss=ids.filter(i=>r.res[i]!==2);
  const fresh=pieces.filter(p=>!p.duplicate).length,has=word=>gifts.some(g=>g.includes(word));
- const haul=[coins+'닢',got&&'별 하나',fresh&&'그림 조각 '+HOW[fresh],has('부적 1장')&&'부적 한 장',has('노리개')&&'달빛 노리개',has('칭호')&&'실록 박사 칭호'].filter(Boolean).join(', ');
+ const haul=[coins+'닢',got&&'별 하나',fresh&&'그림 조각 '+(HOW[fresh]||fresh+'개'),has('부적 1장')&&'부적 한 장',has('노리개')&&'달빛 노리개',has('칭호')&&'실록 박사 칭호'].filter(Boolean).join(', ');
  const more=[`연속 ${S.streak}일째 공부했어요.`,a.used?`부적 ${a.used}장이 연속 기록을 지켜 주었어요.`:'',fin||fin0?'':full?'오늘 오를 만큼 다 올랐어요. 남은 엽전은 장터에서 써요.':`다음 단계까지 ${STEP-S.grow%STEP}닢 남았어요.`,browserOnly()&&!storageError&&!backupError?'기록 저장과 자동 백업도 마쳤어요.':''];
  endScreen(now,`<h2>${fin?`${DAYS}단계 도전 완주!`:up?`이제 ${RANKS[now].n}이 되었어요!`:step>0?`${lv.name}가 되었어요`:'한 판 끝! 수고했소'}</h2>
  <p>${ids.length}문제 중 ${first}문제를 한 번에 맞혔어요.${ranked?' 속도 랭킹에도 올랐어요!':''}</p>${up?`<p>${RANKS[now].d}</p>`:''}
