@@ -324,10 +324,15 @@ function soonTile(c,i,one){ // 아직 문제가 없는 배움길. 누를 수 없
  return `<div class="soon tone${i%4} ${one?'one':''}"><svg class="big" viewBox="0 0 80 80" aria-hidden="true">${ICON[c.art]}</svg><b>${c.name}</b><small>${c.desc}</small><em>${LOCK}출시 예정</em></div>`;
 }
 const toneOf=c=>COURSES.indexOf(c)+2;
-function vPick(){ // 배움길 고르기. 묶음(입문·시대순, 주제별, 한능검 대비)마다 과정을 모두 보여 준다
- return `${courseTop('배움길 고르기')}<div class="bands picking">${roadBand(nextUnit(),rank(growNow()).i,true)}</div><section class="groups">${[...new Set(COURSES.map(c=>c.group))].map(group=>{
+const GROUPS=[...new Set(COURSES.map(c=>c.group))]; // 입문·시대순, 주제별, 한능검 대비
+function groupList(){ // 묶음마다 과정을 모두 보여 준다. 배움길 고르기와 넓은 첫 화면이 같이 쓴다
+ return `<section class="groups" aria-label="다른 배움길">${GROUPS.map(group=>{
   const list=COURSES.filter(c=>c.group===group),wait=list.filter(c=>!isOpen(c));
-  return `<div class="group"><h3>${group}</h3>${list.map(c=>{const tone=toneOf(c);return isOpen(c)?courseBand(c,tone,true):soonTile(c,tone,wait.length%2&&c===wait[wait.length-1])}).join('')}</div>`}).join('')}</section>`;
+  return `<div class="group"><h3 tabindex="-1">${group}</h3>${list.map(c=>{const tone=toneOf(c);return isOpen(c)?courseBand(c,tone,true):soonTile(c,tone,wait.length%2&&c===wait[wait.length-1])}).join('')}</div>`}).join('')}</section>`;
+}
+const groupGates=()=>`<section class="gates" aria-label="다른 배움길">${GROUPS.map((group,i)=>`<button class="tone${(i*3+2)%4}" data-view="pick" data-group="${i}"><svg viewBox="0 0 80 80" aria-hidden="true">${ICON[COURSES.find(c=>c.group===group).art]}</svg>${group}</button>`).join('')}</section>`; // 좁은 첫 화면: 누르면 고르기 화면의 그 묶음으로 간다
+function vPick(){ // 배움길 고르기
+ return `${courseTop('배움길 고르기')}<div class="bands picking">${roadBand(nextUnit(),rank(growNow()).i,true)}</div>${groupList()}`;
 }
 const starTotal=()=>Object.values(S.stars).reduce((sum,n)=>sum+n,0);
 function vPath(){
@@ -340,8 +345,9 @@ function vPath(){
  return `<div class="home"><div class="stage">${scene(lv.i)}${hero(lv.i,S.wear,'me')}<button class="pick" data-view="pick" aria-label="배움길 바꾸기. 지금은 ${name}"><svg viewBox="0 0 80 80" aria-hidden="true">${ICON[mine?mine.art:'palace']}</svg>${name}<i></i></button></div>
  <div class="status wrap"><div class="row"><h2>${lv.name}</h2><small>${PROFILES.list().length>1&&player.name?esc(player.name)+' · ':''}${goal}</small></div><div class="bar"><i style="width:${fin||full?100:g%STEP/STEP*100}%"></i></div>
  ${tell?`<p class="${lost?'warn':''}">${tell}</p>`:''}<button class="go" ${go}>${done?'5분 더 풀기':'오늘의 5분 시작'}</button>${fin?'<button class="sub" id="anew">새 도전 시작하기</button>':''}</div></div>
- <div class="bands">${mine?courseBand(mine,toneOf(mine)):roadBand(n,lv.i)}${drumBand()}${paintBand()}</div>
- <div class="wrap other"><button class="sub" data-view="pick">다른 배움길 보기</button></div>
+ <div class="bands">${groupGates()}${mine?courseBand(mine,toneOf(mine)):roadBand(n,lv.i)}${drumBand()}${paintBand()}</div>
+ ${mine?'<div class="wrap other"><button class="sub" data-pick="">실록 배움길로 바꾸기</button></div>':''}
+ <div class="spread">${groupList()}</div>
  ${canInstall()?'<ul class="list wrap"><li><button id="to-install"><img src="assets/icon-180.png" alt="" width="42" height="42"><span><b>홈 화면에 추가하기</b><small>아이폰에서 오래 쉬면 기록이 지워질 수 있어요</small></span></button></li></ul>':''}
  ${practiceIds.length?`<div class="wrap" style="margin-top:24px">${customPractice()}</div>`:''}
  <p class="foot wrap">신분 오르기는 놀이예요. 실제 조선에서는 태어난 집안에 따라 신분이 정해져 바꾸기가 아주 어려웠어요.</p>`;
@@ -849,7 +855,7 @@ addEventListener('popstate',()=>{
 
 /* ---------- 누르기와 자판 ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(d.view)show(d.view);
+ if(d.view){show(d.view);if(d.group){const h=document.querySelectorAll('.group h3')[d.group];h.scrollIntoView();h.focus({preventScroll:true})}}
  else if(d.pick!==undefined)changeProgress(()=>{S.course=d.pick;save('배움길 고르기');show('path');$('.pick').focus({preventScroll:true})});
  else if(d.course)start(d.course);
  else if(d.courseBeat){
