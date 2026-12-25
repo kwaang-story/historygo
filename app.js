@@ -332,7 +332,7 @@ function roadBand(n,l,pick){ // 실록 배움길: 별을 받은 시대는 금색
  const at=[...Array(MIX+1)].map((_,i)=>[9+i*(82/MIX),i%2?92:112]);
  const line='M-4 104 '+at.map(([x,y],i)=>{const [a,b]=i?at[i-1]:[-4,104],h=(x-a)/2;return `C${a+h} ${b} ${x-h} ${y} ${x} ${y}`}).join('')+'S98 100 104 100';
  return `<button class="band road-band land${l}" ${pick?'data-pick=""':'data-view="sillok"'}><svg viewBox="0 0 100 136" preserveAspectRatio="none" aria-hidden="true"><path class="h0" d="M0 74C13 44 23 52 36 72S64 40 77 58 95 60 100 50V136H0z"/><path class="h1" d="M0 96C15 74 28 92 44 88S77 66 100 84V136H0z"/><path class="rd" d="${line}"/><path class="rd dash" d="${line}"/></svg>
- ${at.map(([x,y],i)=>i===n?`<span class="walker" style="left:${x}%;bottom:${130-y}px" aria-hidden="true">${hero(l)}</span>`:`<i class="${S.stars[i]?'on':''}" style="left:${x}%;bottom:${136-y}px"></i>`).join('')}
+ ${at.map(([x,y],i)=>i===n?`<span class="walker" style="left:${x}%;--y:${130-y}" aria-hidden="true">${hero(l)}</span>`:`<i class="${S.stars[i]?'on':''}" style="left:${x}%;--y:${136-y}"></i>`).join('')}
  <span class="tx"><b>실록 배움길</b><small>다음은 ${unitName(n)}</small></span>${pick&&!myCourse()?NOW_TAG:`<em>${star(true)}<span aria-label="별 ${(MIX+1)*3}개 중 ${starTotal()}개">${starTotal()}/${(MIX+1)*3}</span></em>`}</button>`;
 }
 const NOW_TAG='<strong class="now-tag">지금 배우는 중</strong>';
@@ -369,17 +369,17 @@ const starTotal=()=>Object.values(S.stars).reduce((sum,n)=>sum+n,0);
 function dailyLine(){ // 날짜마다 하나씩, 일곱 개를 차례로
  if(typeof DAILY==='undefined')return ''; // 새로 올린 직후 옛 questions.js가 남은 브라우저에서도 첫 화면은 나온다
  const [line,more,when,title,id]=DAILY[Date.parse(day())/864e5%DAILY.length];
- return `<details class="more daily"><summary><span><small>오늘의 실록 한 줄</small><b>${line}</b></span></summary><p>${more}</p><a class="from" href="https://sillok.history.go.kr/id/${id}" target="_blank" rel="noopener">출처: 조선왕조실록 ${when} ‘${title}’</a></details>`;
+ return `<details class="more daily"><summary><span><small><i>오늘의 </i>실록 한 줄</small><b>${line}</b></span></summary><p>${more}</p><a class="from" href="https://sillok.history.go.kr/id/${id}" target="_blank" rel="noopener">출처: 조선왕조실록 ${when} ‘${title}’</a></details>`;
 }
 function vPath(){
  const lv=rank(S.grow),n=nextUnit(),done=quizToday(),fin=isDone(),{used,lost}=missed(),full=growthLeft()===0;
  const goal=fin?`${DAYS}단계 도전 완주!`:full?'오늘은 다 올랐어요':`다음 칸까지 <b>${toStep()}닢</b>`;
  const tell=done||fin?'':lost?'연속 기록이 끊겼어요. 오늘부터 다시 이어 가요.':used?'빠진 날은 부적이 지켜 주었어요. 오늘도 한 판!':'';
  const mine=myCourse(),go=!mine?`data-unit="${n}"`:courseNormal(mine).length?`data-course="${mine.key}"`:`data-course-beat="${mine.key}"`,name=mine?mine.name:'실록 배움길';
- return `<div class="home"><div class="stage">${scene(lv.i)}${hero(lv.i,S.wear,'me')}</div>
+ return `<div class="first"><div class="home">${dailyLine()}<div class="stage">${scene(lv.i)}${hero(lv.i,S.wear,'me')}</div>
  <div class="status wrap">${PROFILES.list().length>1&&player.name?`<small class="who">${esc(player.name)}</small>`:''}${climb(`<div class="row"><h2>${lv.name}</h2><button id="to-climb" aria-label="${goal.replace(/<.?b>/g,'')}. 신분 오르는 법 보기"><span>${goal}</span><i aria-hidden="true">?</i></button></div>`)}
- ${tell?`<p>${tell}</p>`:''}<button class="pick" data-view="pick" aria-label="배움길 바꾸기. 지금은 ${name}"><svg viewBox="0 0 80 80" aria-hidden="true">${ICON[mine?mine.art:'palace']}</svg>${name}<i></i></button><button class="go" ${go}>${done?'5분 더 풀기':'오늘의 5분 시작'}</button>${fin?'<button class="sub" id="anew">새 도전 시작하기</button>':''}${canPaste()?'<button class="sub" id="paste-start">하던 기록 붙여넣기</button><small>사파리에서 ‘기록 복사’를 먼저 눌러 주세요.</small>':''}${dailyLine()}</div></div>
- <div class="bands">${groupGates()}${mine?courseBand(mine,toneOf(mine)):roadBand(n,lv.i)}${drumBand()}${paintBand()}</div>
+ ${tell?`<p>${tell}</p>`:''}<button class="pick" data-view="pick" aria-label="배움길 바꾸기. 지금은 ${name}"><svg viewBox="0 0 80 80" aria-hidden="true">${ICON[mine?mine.art:'palace']}</svg>${name}<i></i></button><button class="go" ${go}>${done?'5분 더 풀기':'오늘의 5분 시작'}</button>${fin?'<button class="sub" id="anew">새 도전 시작하기</button>':''}${canPaste()?'<button class="sub" id="paste-start">하던 기록 붙여넣기</button><small>사파리에서 ‘기록 복사’를 먼저 눌러 주세요.</small>':''}</div></div>
+ <div class="bands">${mine?courseBand(mine,toneOf(mine)):roadBand(n,lv.i)}${drumBand()}${paintBand()}${groupGates()}</div></div>
  ${mine?'<div class="wrap other"><button class="sub" data-pick="">실록 배움길로 바꾸기</button></div>':''}
  <div class="spread">${groupList()}</div>
  ${canInstall()?'<ul class="list wrap"><li><button id="to-install"><img src="assets/icon-180.png" alt="" width="42" height="42"><span><b>홈 화면에 추가하기</b><small>아이폰에서 오래 쉬면 기록이 지워질 수 있어요</small></span></button></li></ul>':''}
