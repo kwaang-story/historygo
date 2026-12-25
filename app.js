@@ -341,6 +341,10 @@ function vPick(){ // 배움길 고르기
  return `${courseTop('배움길 고르기')}<div class="bands picking">${roadBand(nextUnit(),rank(S.grow).i,true)}</div>${groupList()}`;
 }
 const starTotal=()=>Object.values(S.stars).reduce((sum,n)=>sum+n,0);
+function dailyLine(){ // 날짜마다 하나씩, 일곱 개를 차례로
+ const [line,more,when,title,id]=DAILY[Date.parse(day())/864e5%DAILY.length];
+ return `<details class="more daily"><summary><span><small>오늘의 실록 한 줄</small><b>${line}</b></span></summary><p>${more}</p><a class="from" href="https://sillok.history.go.kr/id/${id}" target="_blank" rel="noopener">출처: 조선왕조실록 ${when} ‘${title}’</a></details>`;
+}
 function vPath(){
  const g=S.grow,lv=rank(g),n=nextUnit(),done=S.days[day()]||0,fin=isDone(),{used,lost}=missed(),full=growthLeft()===0;
  const next=lv.k<RANKS[lv.i].steps?`${lv.k+1}단계`:RANKS[lv.i+1]?.n||'완주';
@@ -349,7 +353,7 @@ function vPath(){
  const mine=myCourse(),go=!mine?`data-unit="${n}"`:courseNormal(mine).length?`data-course="${mine.key}"`:`data-course-beat="${mine.key}"`,name=mine?mine.name:'실록 배움길';
  return `<div class="home"><div class="stage">${scene(lv.i)}${hero(lv.i,S.wear,'me')}</div>
  <div class="status wrap"><div class="row"><h2>${lv.name}</h2><small>${PROFILES.list().length>1&&player.name?esc(player.name)+' · ':''}${goal}</small></div><div class="bar"><i style="width:${fin||full?100:g%STEP/STEP*100}%"></i></div>
- ${tell?`<p>${tell}</p>`:''}<button class="pick" data-view="pick" aria-label="배움길 바꾸기. 지금은 ${name}"><svg viewBox="0 0 80 80" aria-hidden="true">${ICON[mine?mine.art:'palace']}</svg>${name}<i></i></button><button class="go" ${go}>${done?'5분 더 풀기':'오늘의 5분 시작'}</button>${fin?'<button class="sub" id="anew">새 도전 시작하기</button>':''}${canPaste()?'<button class="sub" id="paste-start">하던 기록 붙여넣기</button><small>사파리에서 ‘기록 복사’를 먼저 눌러 주세요.</small>':''}</div></div>
+ ${tell?`<p>${tell}</p>`:''}<button class="pick" data-view="pick" aria-label="배움길 바꾸기. 지금은 ${name}"><svg viewBox="0 0 80 80" aria-hidden="true">${ICON[mine?mine.art:'palace']}</svg>${name}<i></i></button><button class="go" ${go}>${done?'5분 더 풀기':'오늘의 5분 시작'}</button>${fin?'<button class="sub" id="anew">새 도전 시작하기</button>':''}${canPaste()?'<button class="sub" id="paste-start">하던 기록 붙여넣기</button><small>사파리에서 ‘기록 복사’를 먼저 눌러 주세요.</small>':''}${dailyLine()}</div></div>
  <div class="bands">${groupGates()}${mine?courseBand(mine,toneOf(mine)):roadBand(n,lv.i)}${drumBand()}${paintBand()}</div>
  ${mine?'<div class="wrap other"><button class="sub" data-pick="">실록 배움길로 바꾸기</button></div>':''}
  <div class="spread">${groupList()}</div>
