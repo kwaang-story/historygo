@@ -333,7 +333,7 @@ function roadBand(n,l,pick){ // 실록 배움길: 별을 받은 시대는 금색
  const line='M-4 104 '+at.map(([x,y],i)=>{const [a,b]=i?at[i-1]:[-4,104],h=(x-a)/2;return `C${a+h} ${b} ${x-h} ${y} ${x} ${y}`}).join('')+'S98 100 104 100';
  return `<button class="band road-band land${l}" ${pick?'data-pick=""':'data-view="sillok"'}><svg viewBox="0 0 100 136" preserveAspectRatio="none" aria-hidden="true"><path class="h0" d="M0 74C13 44 23 52 36 72S64 40 77 58 95 60 100 50V136H0z"/><path class="h1" d="M0 96C15 74 28 92 44 88S77 66 100 84V136H0z"/><path class="rd" d="${line}"/><path class="rd dash" d="${line}"/></svg>
  ${at.map(([x,y],i)=>i===n?`<span class="walker" style="left:${x}%;--y:${130-y}" aria-hidden="true">${hero(l)}</span>`:`<i class="${S.stars[i]?'on':''}" style="left:${x}%;--y:${136-y}"></i>`).join('')}
- <span class="tx"><b>실록 배움길</b><small>다음은 ${unitName(n)}</small></span>${pick&&!myCourse()?NOW_TAG:`<em>${star(true)}<span aria-label="별 ${(MIX+1)*3}개 중 ${starTotal()}개">${starTotal()}/${(MIX+1)*3}</span></em>`}</button>`;
+ <span class="tx"><b>실록 배움길</b>${pick?`<small>다음은 ${unitName(n)}</small>`:''}</span>${pick&&!myCourse()?NOW_TAG:`<em>${star(true)}<span aria-label="별 ${(MIX+1)*3}개 중 ${starTotal()}개">${starTotal()}/${(MIX+1)*3}</span></em>`}</button>`;
 }
 const NOW_TAG='<strong class="now-tag">지금 배우는 중</strong>';
 const myCourse=()=>COURSES.find(c=>c.key===S.course&&isOpen(c)); // 고른 배움길. 없으면 실록 배움길
@@ -345,7 +345,7 @@ function courseBand(c,i,pick){ // 풀 문제가 있는 배움길. 누르면 일�
  return `<div class="band course-band tone${i%4}">${quiz?`<button data-course="${c.key}">${body}</button>${beat?`<button class="beat" data-course-beat="${c.key}" aria-label="${c.name} 리듬으로 복습하기">♫ 리듬으로</button>`:''}`:`<button data-course-beat="${c.key}">${body}</button>`}</div>`;
 }
 const DRUM=`<svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="98" fill="#7c3f1d"/><circle cx="100" cy="100" r="88" fill="#fbeecb"/>${[...Array(20)].map((_,i)=>`<circle cx="100" cy="7" r="3.4" fill="#f5b829" transform="rotate(${i*18} 100 100)"/>`).join('')}<g transform="translate(100 100)">${['#d3372b','#1b4fa8','#f5b829'].map((c,i)=>`<path transform="rotate(${i*120})" d="M0 0A27 27 0 0 1 0-54A54 54 0 0 1 46.800 27A27 27 0 0 0 0 0z" fill="${c}"/>`).join('')}</g></svg>`;
-const drumBand=()=>`<button class="band drum-band" id="to-rhythm">${DRUM}<span class="tx"><b>리듬 모드</b><small>둥둥, 박자에 맞춰</small></span></button>`;
+const drumBand=()=>`<button class="band drum-band" id="to-rhythm">${DRUM}<span class="tx"><b>리듬 모드</b></span></button>`;
 function paintBand(){
  const p=PUZZLES.find(({id})=>S.puzzles[id].pieces.length<PIECES),n=p&&PIECES-S.puzzles[p.id].pieces.length;
  return `<button class="band paint-band" data-view="puzzle"><span class="canvas">${puzzleBoard(p||PUZZLES[0])}</span><span class="tx"><b>명화 퍼즐</b><small>${p?`${p.name}, ${n}조각 남음`:`${PUZZLES.length}점을 모두 모았어요`}</small></span></button>`;
@@ -361,7 +361,7 @@ function groupList(){ // 묶음마다 과정을 모두 보여 준다. 배움길 
   const list=COURSES.filter(c=>c.group===group),wait=list.filter(c=>!isOpen(c));
   return `<div class="group"><h3 tabindex="-1">${group}</h3>${list.map(c=>{const tone=toneOf(c);return isOpen(c)?courseBand(c,tone,true):soonTile(c,tone,wait.length%2&&c===wait[wait.length-1])}).join('')}</div>`}).join('')}</section>`;
 }
-const groupGates=()=>`<section class="gates" aria-label="다른 배움길">${GROUPS.map((group,i)=>`<button class="tone${(i*3+2)%4}" data-view="pick" data-group="${i}"><svg viewBox="0 0 80 80" aria-hidden="true">${ICON[COURSES.find(c=>c.group===group).art]}</svg>${group}</button>`).join('')}</section>`; // 좁은 첫 화면: 누르면 고르기 화면의 그 묶음으로 간다
+const groupGates=()=>`<section class="gates" aria-label="다른 배움길">${GROUPS.map((group,i)=>`<button class="book" data-view="pick" data-group="${i}"><span>${group}</span></button>`).join('')}</section>`; // 좁은 첫 화면: 누르면 고르기 화면의 그 묶음으로 간다
 function vPick(){ // 배움길 고르기
  return `${courseTop('배움길 고르기')}<div class="bands picking">${roadBand(nextUnit(),rank(S.grow).i,true)}</div>${groupList()}`;
 }
@@ -375,10 +375,10 @@ function vPath(){
  const lv=rank(S.grow),n=nextUnit(),done=quizToday(),fin=isDone(),{used,lost}=missed(),full=growthLeft()===0;
  const goal=fin?`${DAYS}단계 도전 완주!`:full?'오늘은 다 올랐어요':`다음 칸까지 <b>${toStep()}닢</b>`;
  const tell=done||fin?'':lost?'연속 기록이 끊겼어요. 오늘부터 다시 이어 가요.':used?'빠진 날은 부적이 지켜 주었어요. 오늘도 한 판!':'';
- const mine=myCourse(),go=!mine?`data-unit="${n}"`:courseNormal(mine).length?`data-course="${mine.key}"`:`data-course-beat="${mine.key}"`,name=mine?mine.name:'실록 배움길';
+ const mine=myCourse(),go=!mine?`data-unit="${n}"`:courseNormal(mine).length?`data-course="${mine.key}"`:`data-course-beat="${mine.key}"`,name=mine?mine.name:'실록 배움길',era=mine?'':unitName(n),redo=wrongs().length;
  return `<div class="first"><div class="home">${dailyLine()}<div class="stage">${scene(lv.i)}${hero(lv.i,S.wear,'me')}</div>
  <div class="status wrap">${PROFILES.list().length>1&&player.name?`<small class="who">${esc(player.name)}</small>`:''}${climb(`<div class="row"><h2>${lv.name}</h2><button id="to-climb" aria-label="${goal.replace(/<.?b>/g,'')}. 신분 오르는 법 보기"><span>${goal}</span><i aria-hidden="true">?</i></button></div>`)}
- ${tell?`<p>${tell}</p>`:''}<button class="pick" data-view="pick" aria-label="배움길 바꾸기. 지금은 ${name}"><svg viewBox="0 0 80 80" aria-hidden="true">${ICON[mine?mine.art:'palace']}</svg>${name}<i></i></button><button class="go" ${go}>${done?'5분 더 풀기':'오늘의 5분 시작'}</button>${fin?'<button class="sub" id="anew">새 도전 시작하기</button>':''}${canPaste()?'<button class="sub" id="paste-start">하던 기록 붙여넣기</button><small>사파리에서 ‘기록 복사’를 먼저 눌러 주세요.</small>':''}</div></div>
+ ${tell?`<p>${tell}</p>`:''}<button class="pick" data-view="pick" aria-label="배움길 바꾸기. 지금은 ${name}${era&&', '+era}"><svg viewBox="0 0 80 80" aria-hidden="true">${ICON[mine?mine.art:'palace']}</svg>${name}<small>${era}</small><i></i></button><div class="start"><button class="go" ${go}>${done?'5분 더 풀기':'오늘의 5분 시작'}</button>${redo?`<button class="redo" data-unit="wrong" aria-label="틀린 문제 ${redo}개 다시 풀기">틀린 문제<b>${redo}개</b></button>`:''}</div>${fin?'<button class="sub" id="anew">새 도전 시작하기</button>':''}${canPaste()?'<button class="sub" id="paste-start">하던 기록 붙여넣기</button><small>사파리에서 ‘기록 복사’를 먼저 눌러 주세요.</small>':''}</div></div>
  <div class="bands">${mine?courseBand(mine,toneOf(mine)):roadBand(n,lv.i)}${drumBand()}${paintBand()}${groupGates()}</div></div>
  ${mine?'<div class="wrap other"><button class="sub" data-pick="">실록 배움길로 바꾸기</button></div>':''}
  <div class="spread">${groupList()}</div>
