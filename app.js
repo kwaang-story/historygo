@@ -18,13 +18,14 @@ const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(
 const day=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const dnum=s=>{const[y,m,d]=s.split('-').map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5)};
 // 기존 문제는 오답 노트, 이어 풀기, 다른 과정과 리듬에서 계속 사용한다.
-const editorial=STORY;
-const Q=id=>{const[u,i]=id.split('-');return UNITS[u]?.q[i]??editorial[id]?.q};
+// 기존 600문항은 오답과 이어 풀기용으로 보존한다. 바뀐 문항은 새 번호만 쓴다.
+const editorial=GRADE4;
+const Q=id=>{const[u,i]=id.split('-');return UNITS[u]?.q[i]??STORY[id]?.q??editorial[id]?.q};
 const ALL=UNITS.flatMap((u,i)=>u.q.map((_,j)=>i+'-'+j)).filter(id=>
  Q(id)&&(typeof QUESTION_META==='undefined'||QUESTION_META[id]?.모드!=='리듬'));
 // 실록 새 판에서만 검토본을 뽑는다. 전체 목록에는 예전 오답도 남긴다.
 const storyIds=Object.keys(editorial);
-ALL.push(...storyIds);
+ALL.push(...Object.keys(STORY),...storyIds.filter(id=>!STORY[id]));
 const MIX=UNITS.length;
 
 const dayNo=b=>b?Math.max(1,dnum(day())-dnum(b)+1):1;
@@ -750,21 +751,22 @@ function quotas(b){
 }
 function storyPick(u,b){
  const pool=storyIds.filter(id=>u===MIX||parseInt(id)===u);
- const chosen=[],topics=new Set(),answers=new Set(),blocked=new Set();
- const avoid={'하-056':'중-043','중-043':'하-056','하-151':'상-132','상-132':'하-151'};
+ const chosen=[],topics=new Set(),answers=new Set(),readings=new Set();
+ // 같은 짧은 글로 만든 두 문제는 한 판에 함께 내지 않는다.
  function take(ids,n,review=false){
   const tries=id=>S.seen[id]?1+S.seen[id][0]+S.seen[id][1]:0;
   const sorted=review?ids:shuffle(ids).sort((a,b)=>tries(a)-tries(b));
   for(let pass=0;pass<2&&n;pass++)for(const id of sorted){
    const m=editorial[id],topic=m?.topic||Q(id)[2],answer=Q(id)[1]==='c'?Q(id)[3]:null;
-   if(chosen.includes(id)||blocked.has(m?.id)||chosen.some(i=>Q(i)[2]===Q(id)[2]))continue;
+   const reading=Q(id)[2].split('\n')[0];
+   if(chosen.includes(id)||readings.has(reading))continue;
    if(!pass&&(topics.has(topic)||answer&&answers.has(answer)))continue;
    chosen.push(id);topics.add(topic);if(answer)answers.add(answer);
-   if(avoid[m?.id])blocked.add(avoid[m.id]);
+   readings.add(reading);
    if(!--n)break;
   }
  }
- if(b===6)take(wrongs().filter(id=>u===MIX||parseInt(id)===u),3,true);
+ if(b===6)take(wrongs().filter(id=>editorial[id]&&(u===MIX||parseInt(id)===u)),3,true);
  for(const [k,n] of Object.entries(quotas(b))){
   if(k==='복습')continue;
   take(pool.filter(id=>(b===6?editorial[id].kind:editorial[id].level)===k),n);
@@ -813,8 +815,9 @@ function ask(){
  if(q[1]==='c'){cur.list=shuffle([q[3],...q[4]]);o=`<div class="opts">${cur.list.map((t,i)=>`<button data-c="${i}"><span class="k">${i+1}</span>${esc(t)}</button>`).join('')}</div>`}
  if(q[1]==='o'){cur.list=[true,false];o=`<div class="opts ox"><button data-c="0" style="color:var(--blue)" aria-label="맞다">O</button><button data-c="1" style="color:var(--no)" aria-label="아니다">X</button></div>`}
  if(q[1]==='s'){do cur.list=shuffle(q[3]);while(cur.list.join()===q[3].join());o=`<div class="opts">${cur.list.map((t,i)=>`<button data-s="${i}"><span class="k"></span>${esc(t)}</button>`).join('')}</div><button class="go" id="check" disabled style="margin-top:20px;width:100%">순서 확인</button>`}
- if(q[1]==='m'){cur.a=shuffle([0,1,2,3]);cur.b=shuffle([0,1,2,3]);o=`<div class="opts pair">${[0,1,2,3].map(i=>`<button data-m="a${cur.a[i]}">${esc(q[3][cur.a[i]][0])}</button><button data-m="b${cur.b[i]}">${esc(q[3][cur.b[i]][1])}</button>`).join('')}</div>`}
- $('#body').innerHTML=`<div class="q"><span class="tag ${q[0]}">${q[0]}</span>${editorial[id]?` <span class="soft">${editorial[id].id} · ${again?"복습":(R.at+1)+"/"+R.total}</span>`:""}${again?' <span class="soft">다시 풀어 봐요</span>':''}<h2 tabindex="-1">${esc(q[2])}</h2>${practiceMeta[id]?.그림?`<img style="display:block;max-width:100%;max-height:30vh;margin:0 auto 12px" src="${esc(practiceMeta[id].그림)}" alt="${esc(practiceMeta[id].그림설명||'문제 그림')}">`:''}${o}</div>`;$('#body').scrollTop=0;keepRound();
+ if(q[1]==='m'){const indices=q[3].map((_,i)=>i);cur.a=shuffle(indices);do cur.b=shuffle(indices);while(indices.length>2&&cur.a.every((n,i)=>cur.b[i]===n));o=`<div class="opts pair">${indices.map(i=>`<button data-m="a${cur.a[i]}">${esc(q[3][cur.a[i]][0])}</button><button data-m="b${cur.b[i]}">${esc(q[3][cur.b[i]][1])}</button>`).join('')}</div>`}
+ const [intro,question]=editorial[id]?q[2].split('\n'):[q[2]];
+ $('#body').innerHTML=`<div class="q"><span class="tag ${q[0]}">${q[0]}</span>${editorial[id]?` <span class="soft">${again?"복습":(R.at+1)+"/"+R.total}</span>`:""}${again?' <span class="soft">다시 풀어 봐요</span>':''}${question?`<p class="story-line">${esc(intro)}</p>`:""}<h2 tabindex="-1">${esc(question||intro)}</h2>${practiceMeta[id]?.그림?`<img style="display:block;max-width:100%;max-height:30vh;margin:0 auto 12px" src="${esc(practiceMeta[id].그림)}" alt="${esc(practiceMeta[id].그림설명||'문제 그림')}">`:''}${o}</div>`;$('#body').scrollTop=0;keepRound();
 }
 function judge(ok,pick){ // pick: 고른 보기. 틀린 객관식이면 그 보기가 무엇인지도 알려 준다
  R.state='fb';const{id,q,again}=cur,why=!ok&&pick&&whyNot(id,pick);
@@ -834,13 +837,13 @@ function makeRoom(){ // 설명 칸이 올라와도 보기가 모두 보이게 �
 }
 function advance(){if(!R||R.state!=='fb')return;R.at++;if(R.left<=0||R.at>=R.queue.length)finish();else ask()}
 function tap(b){
- if(!R||R.state!=='q'||b.disabled)return;const{q}=cur;
+ if(!R||R.state!=='q'||!b||b.disabled)return;const{q}=cur;
  if(b.dataset.c){const v=cur.list[b.dataset.c],ok=v===q[3];b.classList.add(...(ok?['good1','hit']:['bad']));if(!ok){const a=document.querySelector(`[data-c="${cur.list.indexOf(q[3])}"]`);a.style.setProperty('--n',3);a.classList.add('good1')}judge(ok,q[1]==='c'?v:'')}
  else if(b.dataset.s){const i=+b.dataset.s,p=cur.seq.indexOf(i);p<0?cur.seq.push(i):cur.seq.splice(p,1);
   document.querySelectorAll('[data-s]').forEach(e=>{const n=cur.seq.indexOf(+e.dataset.s);e.classList.toggle('sel',n>=0);e.firstChild.textContent=n<0?'':n+1});$('#check').disabled=cur.seq.length<q[3].length;bump(b.firstChild)}
  else if(b.dataset.m){const[k,n]=b.dataset.m;
   if(cur.sel&&cur.sel.dataset.m[0]!==k){const a=cur.sel;a.classList.remove('sel');cur.sel=null;
-   if(a.dataset.m[1]===n){for(const e of[a,b]){e.classList.add('good1','hit');e.disabled=true;e.insertAdjacentHTML('afterbegin',`<span class="k">${cur.hit+1}</span>`)}beep(700);if(++cur.hit===4)judge(cur.miss<2)}
+   if(a.dataset.m[1]===n){for(const e of[a,b]){e.classList.add('good1','hit');e.disabled=true;e.insertAdjacentHTML('afterbegin',`<span class="k">${cur.hit+1}</span>`)}beep(700);if(++cur.hit===q[3].length)judge(cur.miss<(q[3].length===2?1:2))}
    else{cur.miss++;beep(240);for(const e of[a,b]){e.classList.add('bad');setTimeout(()=>e.classList.remove('bad'),500)}}}
   else{cur.sel?.classList.remove('sel');cur.sel=cur.sel===b?null:b;cur.sel?.classList.add('sel')}}
 }
