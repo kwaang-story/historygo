@@ -17,10 +17,14 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const day=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const dnum=s=>{const[y,m,d]=s.split('-').map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5)};
-const Q=id=>{const[u,i]=id.split('-');return UNITS[u]?.q[i]};
+// 기존 문제는 오답 노트, 이어 풀기, 다른 과정과 리듬에서 계속 사용한다.
+const editorial=STORY;
+const Q=id=>{const[u,i]=id.split('-');return UNITS[u]?.q[i]??editorial[id]?.q};
 const ALL=UNITS.flatMap((u,i)=>u.q.map((_,j)=>i+'-'+j)).filter(id=>
  Q(id)&&(typeof QUESTION_META==='undefined'||QUESTION_META[id]?.모드!=='리듬'));
-const storyIds=ALL.filter(inStory);
+// 실록 새 판에서만 검토본을 뽑는다. 전체 목록에는 예전 오답도 남긴다.
+const storyIds=Object.keys(editorial);
+ALL.push(...storyIds);
 const MIX=UNITS.length;
 
 const dayNo=b=>b?Math.max(1,dnum(day())-dnum(b)+1):1;
@@ -52,6 +56,7 @@ function clean(o){ // 저장된 값은 모양을 확인하고 쓴다
   ?Math.min(s.begin?STEP*Math.min(100,dayNo(s.begin)):0,Math.max(s.coin,STEP*Object.values(s.days).reduce((a,b)=>a+b,0)))
   :int(o.grow);
  s.progressVersion=2;
+ s.rotation={하중:int(o.rotation?.하중),중상:int(o.rotation?.중상)};
  s.beat=/^\d{4}-\d\d-\d\d$/.test(o.beat)?o.beat:'';s.beats=int(o.beats);s.owed=Array.isArray(o.owed)?o.owed.map(n=>int(n)).filter(isGift):[]; // 리듬 출석: 마지막 날, 날 수, 다음 퀴즈 때 줄 선물
  s.drum=/^\d{4}-\d\d-\d\d$/.test(o.drum)?o.drum:''; // 리듬 엽전을 받은 마지막 날
  s.grow=o.progressVersion===2?Math.min(growth,STEP*DAYS):migrateGrowth(growth);
@@ -472,7 +477,7 @@ function vLog(){
  for(let d=1;d<=len;d++){const k=day(new Date(y,mo,d)),n=S.days[k];c+=`<div class="${n?'d':''} ${k===day()?'t':''}" ${n?`title="${n}판"`:''}>${n?BIGCOIN:''}<span>${d}</span></div>`}
  const cat=['시대','사건','제도·문화','인물'].map(k=>{let a=0,b=0;for(const i in S.seen)if(Q(i)?.[0]===k){a+=S.seen[i][0];b+=S.seen[i][0]+S.seen[i][1]}return[k,b?Math.round(a/b*100):0,b]});
  const plays=countPlays(S);
- const name=esc(player.name)||'나그네',run=streakNow(),met=ALL.filter(id=>S.seen[id]).length;
+ const name=esc(player.name)||'나그네',run=streakNow(),met=storyIds.filter(id=>S.seen[id]).length;
  return `<div class="now-book"><section class="wrap logbook"><div class="row"><h2>${name}의 기록</h2>${canSwitch()?'<button class="sub" id="switch-user">사용자 바꾸기</button>':''}</div>
  <div class="month"><button id="prev" aria-label="이전 달">◀</button><h3>${y}년 ${mo+1}월</h3><button id="next" aria-label="다음 달" ${month>=0?'disabled':''}>▶</button></div><div class="cal">${c}</div>
  <p class="told annal"><small>사관은 적는다</small>${attendance()?`${name}${closed(name)?'이':'가'} <b>${attendance()}일</b> 나와 ${plays?`<b>${plays}판</b>을 풀었다.`:'리듬을 익혔다.'} ${run>1?`<b>${run}일째</b> 하루도 거르지 않았다.`:S.days[day()]?'오늘도 나왔다.':'오늘은 아직 나오지 않았다.'}`:'아직 적을 것이 없다. 첫 판을 마치면 달력에 엽전이 찍힌다.'}</p></section>
@@ -480,7 +485,8 @@ function vLog(){
  <div class="tabs logtabs wrap" role="group" aria-label="기록 나누어 보기">${['성장','오답 노트','설정·백업'].map((t,i)=>`<button data-log="${i}" aria-pressed="${i===logTab}">${t}</button>`).join('')}</div>
  <section class="wrap logbook" data-page="0" ${logTab===0?'':'hidden'}>${summaryPanel()}
  <div class="ledger"><h2>무엇을 잘 알고 있나요?</h2>${cat.map(([k,p,b])=>`<div class="skill"><div class="row"><span>${k}</span><span>${b?`정답률 ${p}%`:'아직 기록이 없어요'}</span></div><div class="bar"><i style="width:${p}%"></i></div></div>`).join('')}
- <p>전체 ${ALL.length}문제 가운데 <b>${met}문제</b>를 만나 보았어요.</p></div></section>
+ <p>실록 배움길 ${storyIds.length}문제 가운데 <b>${met}문제</b>를 만나 보았어요.</p>
+ ${Object.keys(S.seen).length>met?`<p>기존 문제와 다른 배움길에서 만난 ${Object.keys(S.seen).length-met}문제도 누적 기록에 포함돼요.</p>`:''}</div></section>
  <section class="wrap logbook" data-page="1" ${logTab===1?'':'hidden'}>${reviewPanel()}</section>
  <section class="wrap logbook" data-page="2" ${logTab===2?'':'hidden'}><div class="ledger"><div class="row"><h2>설정</h2><button class="sub" id="mute">${S.mute?'소리 켜기':'소리 끄기'}</button></div>${storagePanel()}</div></section>`;
 }
@@ -731,16 +737,53 @@ document.addEventListener('change',e=>{
  const n=practicePool().length,b=$('#practice-start');b.disabled=!n;
  b.textContent=n?Math.min(ROUND,n)+'문제 연습하기':'조건에 맞는 문제가 없어요';
 });
+// 천민, 평민 전반·후반, 중인, 양반 전반·후반, 왕 순서
+const levels=['하','하','하중','중','중상','상','왕'];
+
+function currentBand(){
+ const {i,k}=rank(S.grow);
+ return [0,k<=5?1:2,3,k<=4?4:5,6][i];
+}
+function quotas(b){
+ const l=levels[b],n=S.rotation[l]%2?7:8;
+ return l==='왕'?{'비교':4,'원인과 결과':4,'자료 읽기':4,'복습':3}:l.length===1?{[l]:15}:{[l[0]]:n,[l[1]]:15-n};
+}
+function storyPick(u,b){
+ const pool=storyIds.filter(id=>u===MIX||parseInt(id)===u);
+ const chosen=[],topics=new Set(),answers=new Set(),blocked=new Set();
+ const avoid={'하-056':'중-043','중-043':'하-056','하-151':'상-132','상-132':'하-151'};
+ function take(ids,n,review=false){
+  const tries=id=>S.seen[id]?1+S.seen[id][0]+S.seen[id][1]:0;
+  const sorted=review?ids:shuffle(ids).sort((a,b)=>tries(a)-tries(b));
+  for(let pass=0;pass<2&&n;pass++)for(const id of sorted){
+   const m=editorial[id],topic=m?.topic||Q(id)[2],answer=Q(id)[1]==='c'?Q(id)[3]:null;
+   if(chosen.includes(id)||blocked.has(m?.id)||chosen.some(i=>Q(i)[2]===Q(id)[2]))continue;
+   if(!pass&&(topics.has(topic)||answer&&answers.has(answer)))continue;
+   chosen.push(id);topics.add(topic);if(answer)answers.add(answer);
+   if(avoid[m?.id])blocked.add(avoid[m.id]);
+   if(!--n)break;
+  }
+ }
+ if(b===6)take(wrongs().filter(id=>u===MIX||parseInt(id)===u),3,true);
+ for(const [k,n] of Object.entries(quotas(b))){
+  if(k==='복습')continue;
+  take(pool.filter(id=>(b===6?editorial[id].kind:editorial[id].level)===k),n);
+ }
+ if(b===6)take(pool.filter(id=>editorial[id].level==='상'),ROUND-chosen.length);
+ return shuffle(chosen);
+}
 function pick(u){
+ if(typeof u==='number')return storyPick(u,currentBand());
  const course=COURSES.find(c=>c.key===u);
  if(course)return shuffle(courseNormal(course)).slice(0,10);
  if(u==='practice')return shuffle(practicePool()).slice(0,ROUND);
- const pool=u==='frequent'?wrongs().filter(i=>S.seen[i][1]>=2).slice(0,ROUND):u==='wrong'?wrongs():u===MIX?storyIds:storyIds.filter(i=>+i.split('-')[0]===u);
+ const pool=u==='frequent'?wrongs().filter(i=>S.seen[i][1]>=2).slice(0,ROUND):wrongs();
  const score=i=>{const s=S.seen[i];return(s?s[2]?0:2+Math.min(3,s[0]):1)+Math.random()*1.500};
  return shuffle(pool.map(i=>[score(i),i]).sort((a,b)=>a[0]-b[0]).slice(0,ROUND).map(x=>x[1]));
 }
 function start(u){const ids=pick(u);if(!ids.length)return alert('아직 풀 수 있는 문제가 없어요.');
- R={u,queue:ids,total:ids.length,at:0,left:SECONDS,res:{},state:'q',rank:rank(S.grow).i,name:player.name};open()}
+ const level=typeof u==='number'?levels[currentBand()]:'';
+ R={u,mix:level.length===2?level:null,queue:ids,total:ids.length,at:0,left:SECONDS,res:{},state:'q',rank:rank(S.grow).i,name:player.name};open()}
 function open(){
  $('#play').hidden=false;document.body.style.overflow='hidden';
  const i=R.rank??rank(S.grow).i;
@@ -771,7 +814,7 @@ function ask(){
  if(q[1]==='o'){cur.list=[true,false];o=`<div class="opts ox"><button data-c="0" style="color:var(--blue)" aria-label="맞다">O</button><button data-c="1" style="color:var(--no)" aria-label="아니다">X</button></div>`}
  if(q[1]==='s'){do cur.list=shuffle(q[3]);while(cur.list.join()===q[3].join());o=`<div class="opts">${cur.list.map((t,i)=>`<button data-s="${i}"><span class="k"></span>${esc(t)}</button>`).join('')}</div><button class="go" id="check" disabled style="margin-top:20px;width:100%">순서 확인</button>`}
  if(q[1]==='m'){cur.a=shuffle([0,1,2,3]);cur.b=shuffle([0,1,2,3]);o=`<div class="opts pair">${[0,1,2,3].map(i=>`<button data-m="a${cur.a[i]}">${esc(q[3][cur.a[i]][0])}</button><button data-m="b${cur.b[i]}">${esc(q[3][cur.b[i]][1])}</button>`).join('')}</div>`}
- $('#body').innerHTML=`<div class="q"><span class="tag ${q[0]}">${q[0]}</span>${again?' <span class="soft">다시 풀어 봐요</span>':''}<h2 tabindex="-1">${esc(q[2])}</h2>${practiceMeta[id]?.그림?`<img style="display:block;max-width:100%;max-height:30vh;margin:0 auto 12px" src="${esc(practiceMeta[id].그림)}" alt="${esc(practiceMeta[id].그림설명||'문제 그림')}">`:''}${o}</div>`;$('#body').scrollTop=0;keepRound();
+ $('#body').innerHTML=`<div class="q"><span class="tag ${q[0]}">${q[0]}</span>${editorial[id]?` <span class="soft">${editorial[id].id} · ${again?"복습":(R.at+1)+"/"+R.total}</span>`:""}${again?' <span class="soft">다시 풀어 봐요</span>':''}<h2 tabindex="-1">${esc(q[2])}</h2>${practiceMeta[id]?.그림?`<img style="display:block;max-width:100%;max-height:30vh;margin:0 auto 12px" src="${esc(practiceMeta[id].그림)}" alt="${esc(practiceMeta[id].그림설명||'문제 그림')}">`:''}${o}</div>`;$('#body').scrollTop=0;keepRound();
 }
 function judge(ok,pick){ // pick: 고른 보기. 틀린 객관식이면 그 보기가 무엇인지도 알려 준다
  R.state='fb';const{id,q,again}=cur,why=!ok&&pick&&whyNot(id,pick);
@@ -794,7 +837,7 @@ function tap(b){
  if(!R||R.state!=='q'||b.disabled)return;const{q}=cur;
  if(b.dataset.c){const v=cur.list[b.dataset.c],ok=v===q[3];b.classList.add(...(ok?['good1','hit']:['bad']));if(!ok){const a=document.querySelector(`[data-c="${cur.list.indexOf(q[3])}"]`);a.style.setProperty('--n',3);a.classList.add('good1')}judge(ok,q[1]==='c'?v:'')}
  else if(b.dataset.s){const i=+b.dataset.s,p=cur.seq.indexOf(i);p<0?cur.seq.push(i):cur.seq.splice(p,1);
-  document.querySelectorAll('[data-s]').forEach(e=>{const n=cur.seq.indexOf(+e.dataset.s);e.classList.toggle('sel',n>=0);e.firstChild.textContent=n<0?'':n+1});$('#check').disabled=cur.seq.length<4;bump(b.firstChild)}
+  document.querySelectorAll('[data-s]').forEach(e=>{const n=cur.seq.indexOf(+e.dataset.s);e.classList.toggle('sel',n>=0);e.firstChild.textContent=n<0?'':n+1});$('#check').disabled=cur.seq.length<q[3].length;bump(b.firstChild)}
  else if(b.dataset.m){const[k,n]=b.dataset.m;
   if(cur.sel&&cur.sel.dataset.m[0]!==k){const a=cur.sel;a.classList.remove('sel');cur.sel=null;
    if(a.dataset.m[1]===n){for(const e of[a,b]){e.classList.add('good1','hit');e.disabled=true;e.insertAdjacentHTML('afterbegin',`<span class="k">${cur.hit+1}</span>`)}beep(700);if(++cur.hit===4)judge(cur.miss<2)}
@@ -850,6 +893,8 @@ function finishRound(){
   const prev=S.review[i];
   if(!ok||prev)S.review[i]={level:ok?Math.min(2,prev.level+1):0,last:prev?day():''};
  }
+ // 처음 시작한 구간을 기준으로, 끝낸 혼합 판만 다음 비율로 바꾼다.
+ if(r.mix==='하중'||r.mix==='중상')S.rotation[r.mix]++;
  const a=attend(),week=a.due.filter(isWeek).length*WEEK_REWARD,earned=first*2+second+ROUND_REWARD+(a.first?DAILY_REWARD:0)+week;
  const before=S.grow,gained=Math.min(growthLeft(),earned,STEP*DAYS-before);
  if(S.growthDay!==day()){S.growthDay=day();S.dailyGrowth=0}
