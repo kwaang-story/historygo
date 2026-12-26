@@ -20,12 +20,12 @@ const dnum=s=>{const[y,m,d]=s.split('-').map(Number);return Math.round(Date.UTC(
 // 기존 문제는 오답 노트, 이어 풀기, 다른 과정과 리듬에서 계속 사용한다.
 // 기존 600문항은 오답과 이어 풀기용으로 보존한다. 바뀐 문항은 새 번호만 쓴다.
 const editorial=GRADE4;
-const Q=id=>{const[u,i]=id.split('-');return UNITS[u]?.q[i]??STORY[id]?.q??editorial[id]?.q};
+const Q=id=>{const[u,i]=id.split('-');return UNITS[u]?.q[i]??STORY[id]?.q??editorial[id]?.q??RETIRED_GRADE4[id]};
 const ALL=UNITS.flatMap((u,i)=>u.q.map((_,j)=>i+'-'+j)).filter(id=>
  Q(id)&&(typeof QUESTION_META==='undefined'||QUESTION_META[id]?.모드!=='리듬'));
 // 실록 새 판에서만 검토본을 뽑는다. 전체 목록에는 예전 오답도 남긴다.
 const storyIds=Object.keys(editorial);
-ALL.push(...Object.keys(STORY),...storyIds.filter(id=>!STORY[id]));
+ALL.push(...Object.keys(STORY),...Object.keys(RETIRED_GRADE4),...storyIds.filter(id=>!STORY[id]));
 const MIX=UNITS.length;
 
 const dayNo=b=>b?Math.max(1,dnum(day())-dnum(b)+1):1;
@@ -442,7 +442,9 @@ function vTime(){ // 길 하나로 이어진 연표. 사건 사이의 간격은 
  return `<section class="years"><div class="wrap"><h2>조선 연표</h2></div>${UNITS.map((u,i)=>`<div class="age land${[1,2,3,0][i%4]}"><svg class="big" viewBox="0 0 80 80" aria-hidden="true">${ICON[u.icon]}</svg><h3 tabindex="-1">${u.name}</h3><small>${u.kings}<br>${u.years}년</small><ol>${TIMELINE[i].map(([y,t])=>{const gap=last?y-last:0;last=y;return `<li style="--gap:${Math.min(gap,40)*1.5}px">${gap>=20?`<i>${gap}년 뒤</i>`:''}<b>${y}</b><span>${t}</span></li>`}).join('')}</ol><button data-unit="${i}">이 시대 문제 풀기</button></div>`).join('')}</section>`;
 }
 const attendance=()=>Object.values(S.days).filter(Boolean).length;
-const wrongs=(level)=>ALL.filter(i=>S.review[i]&&(level===undefined?S.review[i].level<2:S.review[i].level===level)).sort((a,b)=>S.seen[b][1]-S.seen[a][1]);
+// 창제 원리 문항은 오답 노트에서 읽을 수 있지만 새 복습 판에는 넣지 않는다.
+const retiredReview=new Set(['1-57','1-69','1-72','1-82','1-93','1-99',...Object.keys(RETIRED_GRADE4)]);
+const wrongs=(level)=>ALL.filter(i=>S.review[i]&&(level===undefined?!retiredReview.has(i)&&S.review[i].level<2:S.review[i].level===level)).sort((a,b)=>S.seen[b][1]-S.seen[a][1]);
 function bonuses(due,fresh){
  const gifts=[];
  let coins=0;
